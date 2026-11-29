@@ -1,0 +1,86 @@
+/* Scroll-dive section. Sticky stage inside a tall section: no pin-spacer, works cleanly with Lenis. */
+.dive { position: relative; width: 100%; height: 560vh; }
+.dive-sticky { position: sticky; top: 0; height: 100vh; overflow: hidden; isolation: isolate; }
+
+/* Parallax depth layers: far, mid, near */
+.dive-layer { position: absolute; inset: -30vh 0; pointer-events: none; will-change: transform; }
+.dive-far {
+  z-index: -3;
+  background:
+    radial-gradient(ellipse 60% 45% at 78% 28%, rgba(37, 99, 235, 0.28), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 15% 72%, rgba(139, 92, 246, 0.24), transparent 70%);
+}
+.dive-mid {
+  z-index: -2;
+  background:
+    radial-gradient(ellipse 34% 22% at 62% 66%, rgba(34, 211, 238, 0.16), transparent 70%),
+    radial-gradient(ellipse 28% 18% at 30% 30%, rgba(253, 186, 116, 0.1), transparent 70%);
+  filter: blur(8px);
+}
+.dive-near { z-index: 1; }
+.dive-near i {
+  position: absolute; border: 1px solid rgba(174, 203, 255, 0.14); border-radius: 28px;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
+  backdrop-filter: blur(6px);
+}
+.dive-near i:nth-child(1) { width: 18vw; height: 26vh; right: 6vw; top: 52vh; transform: rotate(8deg); }
+.dive-near i:nth-child(2) { width: 12vw; height: 18vh; left: 44vw; top: 92vh; transform: rotate(-10deg); }
+
+.dive-stage { position: absolute; inset: 0; z-index: 0; display: grid; place-items: center; }
+.dive-stage canvas { position: absolute; inset: 0; }
+.dive-poster { max-width: min(560px, 80vw); max-height: 70vh; object-fit: contain; }
+.dive-orb { position: relative; width: 430px; height: 430px; display: grid; place-items: center; perspective: 900px; }
+.dive-orb .ring, .dive-orb .core { position: absolute; }
+
+/* Chapters */
+.chapter {
+  position: absolute; left: max(24px, 6vw); bottom: 14vh; z-index: 3;
+  width: min(520px, calc(100% - 48px)); padding: 28px 30px;
+  border: 1px solid var(--line); border-radius: 22px; opacity: 0; will-change: transform, opacity;
+}
+.chapter.chapter-first { opacity: 1; }
+.chapter h2 { margin: 12px 0 0; }
+.chapter-body { margin: 16px 0 0; color: var(--muted); font-size: 16px; line-height: 1.75; }
+.chapter-wide { width: min(860px, calc(100% - 48px)); }
+
+.dive-reviews { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 20px; }
+.review { margin: 0; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: rgba(255, 255, 255, 0.03); }
+.review-stars { color: var(--peach); font-size: 14px; letter-spacing: 0.1em; }
+.review blockquote { margin: 10px 0; color: var(--ink); font-size: 14px; line-height: 1.6; }
+.review figcaption { color: #8fa0c2; font-size: 12px; }
+.dive-empty { margin: 16px 0 0; color: var(--muted); font-size: 14px; line-height: 1.7; }
+
+/* Layer labels shown while the model is open */
+.layer-tags {
+  position: absolute; right: max(24px, 6vw); top: 50%; z-index: 3; margin: 0; padding: 0; list-style: none;
+  display: grid; gap: 14px; opacity: 0; transform: translateY(-50%);
+}
+.layer-tags li {
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line);
+  border-radius: 999px; background: rgba(9, 17, 42, 0.58); backdrop-filter: blur(14px); font-size: 12px; color: #d3dcf0;
+}
+.layer-tags span { width: 9px; height: 9px; border-radius: 50%; box-shadow: 0 0 12px currentColor; }
+
+.rail { position: absolute; right: 22px; top: 50%; z-index: 3; display: grid; gap: 12px; transform: translateY(-50%); }
+.rail span { width: 6px; height: 6px; border-radius: 50%; background: rgba(174, 203, 255, 0.3); transition: all 0.3s; }
+.rail span.on { height: 22px; border-radius: 4px; background: var(--cyan); box-shadow: 0 0 14px var(--cyan); }
+
+.dive-note { position: absolute; left: max(24px, 6vw); top: 28px; z-index: 3; margin: 0; color: #7385a8; font-size: 9px; letter-spacing: 0.18em; text-transform: uppercase; }
+
+@media (max-width: 760px) {
+  .dive { height: 520vh; }
+  .chapter { left: 14px; right: 14px; bottom: 6vh; width: auto; padding: 20px; }
+  .chapter-wide { width: auto; }
+  .dive-reviews { grid-template-columns: 1fr; }
+  .dive-reviews .review:nth-child(n + 2) { display: none; }
+  .layer-tags { right: 14px; top: 26%; transform: none; gap: 8px; }
+  .rail { display: none; }
+  .dive-orb { width: 290px; height: 290px; }
+}
+
+/* Reduced motion: stacked, static, no canvas */
+.dive.is-static { height: auto; }
+.is-static .dive-sticky { position: relative; height: auto; padding: 72px 0; }
+.is-static .dive-stage { position: relative; height: 320px; }
+.is-static .chapter { position: relative; left: auto; bottom: auto; margin: 0 auto 28px; opacity: 1 !important; transform: none !important; pointer-events: auto !important; }
+.is-static .layer-tags, .is-static .rail { display: none; }

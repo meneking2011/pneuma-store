@@ -1,91 +1,48 @@
 # Pneuma Store - MASTER.md
 
-**Project:** Pneuma Store  
-**Goal:** Cinematic immersive 3D dropshipping store. Sleep, Back & Neck Recovery (global) + Solar Power / Smart Home for Nigeria.  
-**Repo:** https://github.com/meneking2011/pneuma-store  
-**Team:** ChatGPT | Claude | Grok | v0  
-**Last updated by:** ChatGPT  
-**Date:** 2026-11-26
+**Project:** Pneuma Store, a global immersive dropshipping store.
+**Range:** Sleep, Back & Neck Recovery + Solar & Power. One catalogue, sold worldwide.
+**Repo:** https://github.com/meneking2011/pneuma-store (Vercel project `pneuma-store`, auto-builds from `main`)
+**Last updated by:** Claude, 2026-11-29
 
----
+## Rules (do not break)
+- Read this file first. Update it after every change.
+- No API keys in code or GitHub. Supplier keys live in Firestore only. Payment secrets live on the server only.
+- No country, Nigeria, US, NGN or USD wording in the UI. One store currency, set by env var, shown as a symbol only.
+- Never capture raw card numbers on this site. Card entry happens on the payment provider's hosted page.
+- Mobile and desktop layouts differ but share the same UX/UI. Every 3D/motion piece has a fallback (poster image, reduced motion).
+- Theme: navy #050A1F, blue #2563EB, cyan #22D3EE, violet #8B5CF6, peach #FDBA74. Plus Jakarta Sans headlines, Inter body.
 
-## Verified Status (Truth)
+## Status (honest)
+The uploaded archive contents have been overlaid in the repository workspace. `src/app/globals.css` is preserved, and the requested legacy folders were already absent. The Vercel project is linked to this repository's `main` branch and is configured with the Next.js preset, automatic/default build settings, and Node.js 26.x. The archive changes are awaiting the requested GitHub `main` push; production build and deployment are still pending.
 
-- **Repo:** Public GitHub repository initialized.
-- **Application scaffold:** Next.js 16 + React + TypeScript + Tailwind CSS 4 source scaffold committed.
-- **Firebase foundation:** Client SDK initialization, Firestore published-product live subscription helper, Firebase Hosting source configuration, and default-deny Firestore / Storage rules added.
-- **Storefront:** Initial responsive Pneuma-branded visual shell added. It contains no product cards or hardcoded catalogue records.
-- **Products:** No products created. Firestore is not connected/configured until a Firebase project and local environment values are supplied. Storefront must remain empty until real published documents exist.
-- **Admin / Import:** Not implemented.
-- **Payments:** Not implemented.
-- **3D / Motion:** Dependencies are present in the manifest; no production 3D scene, exploded model, GSAP choreography, or Lenis integration is implemented.
-- **Design system / Figma:** Initial CSS tokens and typography are present; Figma frames are not created.
-- **Build verification:** Not run. Do not claim the app builds or deploys until dependencies are installed and checks pass.
+## What exists
+- **Hero** (`components/store/HeroVortex.tsx`): the supplied vortex video as the background; four product videos emerge from its eye, rotate (baked in the video), grow and drift left, fade before the copy. Swipe left speeds the drift; rotation never changes. Name, price and a glass Add to cart ride under each product (visible while it is large). Hover slows the drift so the button is easy to hit. Reduced motion or no WebGL: still posters.
+- **Transparent product video** (`AlphaVideo.tsx`): each product is an opaque mp4/webm with colour on the left half and matte on the right; a small WebGL shader rebuilds transparency and adds a mirrored reflection. Works on Safari. Verified in headless Chromium with the pillow clip.
+- **Media** (`public/media`): `vortex.*`, and `products/<slug>.mp4|.webm|-poster.png` for neck-pillow, solar-power-bank, solar-lantern, solar-fan. Backgrounds removed with OpenCV GrabCut; small edge artefacts remain (fan frame 4, pillow suction cups). Vortex loop crossfades its last 24 frames into the first.
+- **Backdrop** (`backdrop/SiteBackdrop.tsx`): fixed WebGL aurora + glossy floor on every page.
+- **Pages:** `/` (hero, scroll dive, featured tilt cards, two collection panels), `/shop` (perspective carousel + filters + tilt grid), `/collections/[key]` (`sleep-recovery`, `solar`), `/product/[slug]`, `/checkout` (`/cart` redirects there), cart drawer, short footer.
+- **Checkout:** contact + address, then payment choice: Credit/debit card (pick Visa, Mastercard, Verve, American Express, Other), Stripe, Paystack, PayPal. It POSTs ids/options/quantities to `NEXT_PUBLIC_CHECKOUT_ENDPOINT` and redirects to the returned `{ url }`. Without that endpoint it shows "Payments are not connected yet". The server MUST re-price the order from Firestore. Server code does not exist yet.
+- **Catalogue:** live from Firestore `products` (published). If empty, 4 demo products show with a "Demo catalogue" pill. Replace them from Admin (not built). Field map is in `lib/catalog/map.ts`: `price`, `collection`, `video`, `videoAspect`, `imageUrl`, `variants`, `benefits`, `stock`.
 
-**Verified scope:** Source files exist for the initial foundation. Live Firebase operation, Hosting deployment, and production build remain unverified.
+## Env vars (Vercel, all optional)
+- `NEXT_PUBLIC_STORE_CURRENCY` default `USD` (symbol shown only; set to your real store currency)
+- `NEXT_PUBLIC_FREE_DELIVERY_OVER` default `100`
+- `NEXT_PUBLIC_DELIVERY_FEE` default `8`
+- `NEXT_PUBLIC_CHECKOUT_ENDPOINT` your payment-session endpoint
+- Firebase web config keys as already used by `lib/firebase/client.ts`
 
----
+## Delete from the repo when uploading
+`src/components/three/` (whole folder), `src/app/collections/[country]/`, `src/app/globals.css` stays (do not delete).
 
-## What ChatGPT just did
+## Known risks / next
+1. Run the build; fix type errors (nothing compiled yet). Watch `DiveStage`/`ExplodedScene` (R3F, not compiled).
+2. DiveStage still talks about a pillow with illustrative layers; revisit copy for the solar range.
+3. Hero timing and positions (`journey()` in HeroVortex) need tuning on real devices.
+4. Not built: Admin + product import, Firebase project connection, payment server (Stripe/Paystack/PayPal sessions + webhooks), order storage.
+5. A `v0` branch exists unmerged.
+6. Free plugins worth adding: Firebase (MCP), Figma, Stripe (test mode), Sentry/Vercel Analytics.
 
-1. Re-read MASTER.md before making changes.
-2. Inspected main branch root and confirmed it contained only MASTER.md and README.md; no application source was present.
-3. Added the Next.js 16 / React / TypeScript / Tailwind CSS 4 scaffold, responsive Pneuma-branded starter page, Firebase client setup, Firestore published-product subscription helper, Firebase Hosting configuration, and default-deny security rules.
-4. Added .env.example with variable names only. No API keys, supplier credentials, payment secrets, or service-account data were added.
-5. Kept catalogue data empty; no fake products, prices, images, or banners were introduced.
+## Change log
 
-### Files created or changed
-
-- package.json
-- tsconfig.json
-- next.config.ts
-- postcss.config.mjs
-- eslint.config.mjs
-- .gitignore
-- .env.example
-- src/app/layout.tsx
-- src/app/page.tsx
-- src/app/globals.css
-- src/lib/firebase/client.ts
-- src/lib/firebase/products.ts
-- firebase.json
-- firestore.rules
-- storage.rules
-- README.md
-- MASTER.md
-
----
-
-## Exact Next Task
-
-**Set up and verify the Firebase project connection** (Firebase Web App config in local environment only; initialize Firestore, Auth, and Storage; confirm the Hosting target). Keep all secrets out of GitHub. Then implement the Firestore-backed content and collection layer so the homepage can render real published content with onSnapshot and a genuine empty state.
-
-Do not implement supplier import or payment flows until the Firebase foundation is verified.
-
----
-
-## Project Rules (Never Violate)
-
-- All products, prices, images, collections, banners come from Firestore only.
-- No const products = [...] anywhere.
-- Supplier API keys live in Firestore only, never in GitHub or code.
-- Stack is locked: Next.js + Tailwind + R3F + GSAP + Lenis + Firebase (Hosting + Firestore + Auth + Functions + Storage). No Supabase, no Vercel Hosting.
-- Payments: Paystack (NGN) + Stripe (USD).
-- Design: Deep navy #050A1F, blue #2563EB, cyan #22D3EE, violet #8B5CF6, peach #FDBA74. Plus Jakarta Sans + Inter.
-- Cinematic layered depth, glassmorphism, parallax, exploded 3D views on hero + product only.
-
----
-
-## Sitemap (Target)
-
-Home / Shop / Collection (Nigeria | US) / Product / Cart / Checkout / Order Success / Admin / Admin Import
-
----
-
-## Firestore Collections (Target)
-
-products | imported_products | suppliers | collections | orders | order_items | customers | site_content | settings
-
----
-
-**End of MASTER.md**
+- 2026-11-29 (v0): Overlaid the founder-supplied archive into the repository workspace, preserved `src/app/globals.css`, confirmed the requested old folders are absent, and configured the existing Vercel project for Next.js with automatic build defaults. GitHub `main` push and production build/deployment are pending.
