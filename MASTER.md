@@ -14,7 +14,7 @@
 - Theme: navy #050A1F, blue #2563EB, cyan #22D3EE, violet #8B5CF6, peach #FDBA74. Plus Jakarta Sans headlines, Inter body.
 
 ## Status (honest)
-The uploaded archive contents have been overlaid in the repository workspace. `src/app/globals.css` is preserved, and the requested legacy folders were already absent. The Vercel project is linked to this repository's `main` branch and is configured with the Next.js preset, automatic/default build settings, and Node.js 26.x. The archive changes are awaiting the requested GitHub `main` push; production build and deployment are still pending.
+The uploaded archive contents were pushed to GitHub `main` in commit `f07cbd6`; `src/app/globals.css` is preserved, and the requested legacy folders were already absent. The Vercel project is linked to this repository's `main` branch, with the Next.js preset, automatic/default build settings, and Node.js 26.x. The production build and deployment succeeded for `main` (`f07cbd6`); the deployment is Ready at `https://pneuma-store-delta.vercel.app`. Vercel Authentication currently protects the `.vercel.app` deployment URLs.
 
 ## What exists
 - **Hero** (`components/store/HeroVortex.tsx`): the supplied vortex video as the background; four product videos emerge from its eye, rotate (baked in the video), grow and drift left, fade before the copy. Swipe left speeds the drift; rotation never changes. Name, price and a glass Add to cart ride under each product (visible while it is large). Hover slows the drift so the button is easy to hit. Reduced motion or no WebGL: still posters.
@@ -36,7 +36,7 @@ The uploaded archive contents have been overlaid in the repository workspace. `s
 `src/components/three/` (whole folder), `src/app/collections/[country]/`, `src/app/globals.css` stays (do not delete).
 
 ## Known risks / next
-1. Run the build; fix type errors (nothing compiled yet). Watch `DiveStage`/`ExplodedScene` (R3F, not compiled).
+1. The production build passed on Vercel for commit `f07cbd6` (Next.js 16.4.6; TypeScript completed). Browser verification remains limited: deployment URLs require Vercel Authentication, and the local agent browser could not create a WebGL context for the scroll-dive scene.
 2. DiveStage still talks about a pillow with illustrative layers; revisit copy for the solar range.
 3. Hero timing and positions (`journey()` in HeroVortex) need tuning on real devices.
 4. Not built: Admin + product import, Firebase project connection, payment server (Stripe/Paystack/PayPal sessions + webhooks), order storage.
@@ -45,4 +45,4 @@ The uploaded archive contents have been overlaid in the repository workspace. `s
 
 ## Change log
 
-- 2026-11-29 (v0): Overlaid the founder-supplied archive into the repository workspace, preserved `src/app/globals.css`, confirmed the requested old folders are absent, and configured the existing Vercel project for Next.js with automatic build defaults. GitHub `main` push and production build/deployment are pending.
+- 2026-11-29 (v0): Uploaded archive contents to GitHub `main` (`f07cbd6`), kept `src/app/globals.css`, confirmed the requested old folders were absent, set the existing Vercel project to the Next.js preset with automatic build defaults (Node 26.x), and verified a successful production build/deployment at `https://pneuma-store-delta.vercel.app`. Vercel Authentication protects the `.vercel.app` URL.
