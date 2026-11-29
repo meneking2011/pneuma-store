@@ -6,6 +6,7 @@ import { useStore } from "./StoreProvider";
 import { useCapabilities } from "./useCapabilities";
 import AlphaVideo from "./AlphaVideo";
 import { formatMoney } from "../../lib/catalog/helpers";
+import { hasHeroMedia } from "../../lib/catalog/types";
 
 /**
  * Hero: the supplied vortex video fills the screen and products emerge from its eye,
@@ -42,7 +43,7 @@ export default function HeroVortex() {
   const boost = useRef(0);
   const hovering = useRef(false);
 
-  const featured = useMemo(() => products.filter((p) => p.video).slice(0, 4), [products]);
+  const featured = useMemo(() => products.filter(hasHeroMedia).slice(0, 4), [products]);
   const still = !caps.ready || caps.reduced || !caps.webgl;
 
   useEffect(() => {
@@ -157,13 +158,22 @@ export default function HeroVortex() {
             }}
             style={{ opacity: 0 }}
           >
-            <AlphaVideo
-              src={prod.video!}
-              poster={prod.imageUrl}
-              aspect={prod.videoAspect ?? 1}
-              startAt={i / Math.max(1, featured.length)}
-              still={still}
-            />
+            {prod.video || prod.videoUrl ? (
+              <AlphaVideo
+                src={prod.video ?? ""}
+                url={prod.videoUrl}
+                mode={prod.videoMode}
+                poster={prod.imageUrl}
+                aspect={prod.videoAspect ?? 1}
+                startAt={i / Math.max(1, featured.length)}
+                still={still}
+              />
+            ) : (
+              <div className="alpha-video hero-v-still" style={{ aspectRatio: `${prod.videoAspect ?? 1} / 1.4` }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img className="av-poster hero-v-sway" src={prod.imageUrl} alt="" style={{ height: `${100 / K}%` }} />
+              </div>
+            )}
             <div className="hero-v-label" style={{ top: `${100 / K - 4}%` }}>
               <Link href={`/product/${prod.slug}`} className="hero-v-name">
                 {prod.title}

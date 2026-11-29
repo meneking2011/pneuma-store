@@ -1,5 +1,6 @@
 import { collection, doc, limit, onSnapshot, query, where, type Unsubscribe } from "firebase/firestore";
 import { db } from "./client";
+import type { LiveContent } from "../catalog/live";
 
 /** Document: site_content/home. Every field is optional, so an empty document is valid. */
 export type SiteHome = {
@@ -36,5 +37,18 @@ export function subscribeToPublishedReviews(onReviews: (reviews: Review[]) => vo
     q,
     (snapshot) => onReviews(snapshot.docs.map((d) => ({ id: d.id, ...d.data() })) as Review[]),
     () => onReviews([]),
+  );
+}
+
+/** Live subscription to `site_content/live`, the document the Control Center publishes. Null when missing or unconfigured. */
+export function subscribeToLive(onLive: (live: Partial<LiveContent> | null) => void): Unsubscribe | null {
+  if (!db) {
+    onLive(null);
+    return null;
+  }
+  return onSnapshot(
+    doc(db, "site_content", "live"),
+    (snapshot) => onLive(snapshot.exists() ? (snapshot.data() as Partial<LiveContent>) : null),
+    () => onLive(null),
   );
 }

@@ -1,0 +1,358 @@
+"use client";
+
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signOut,
+  type User,
+} from "firebase/auth";
+import { collection, doc, getDoc, getDocs, setDoc, writeBatch, type WriteBatch } from "firebase/firestore";
+import { auth, db, isFirebaseConfigured } from "../firebase/client";
+import { useStore } from "../../components/store/StoreProvider";
+import { DEFAULT_SETTINGS } from "../catalog/live";
+import { STORE } from "../catalog/settings";
+import type { Draft, Privates } from "./types";
+
+/**
+ * Control Center data layer.
+ *
+ * - Edits go to a DRAFT. The draft autosaves to Firestore (`cc_draft/state`) and to this browser,
+ *   so closing the tab loses nothing, and you can publish after reopening.
+ * - "Publish" copies the draft to the live site (`products/*` and `site_content/live`).
+ * - Private data (source URLs, payment secrets) is saved to `cc_private/*` and is never published.
+ */
+
+export type AccessState = "loading" | "local" | "signedout" | "notadmin" | "ready";
+export type SaveState = "idle" | "saving" | "saved" | "error";
+
+type Ctx = {
+  access: AccessState;
+  user: User | null;
+  signIn: (email: string, password: string) => Promise<string | null>;
+  logOut: () => Promise<void>;
+  draft: Draft | null;
+  privates: Privates;
+  edit: (fn: (d: Draft) => Draft) => void;
+  editPrivates: (fn: (p: Privates) => Privates) => void;
+  unpublished: boolean;
+  saveState: SaveState;
+  saveError: string;
+  publish: () => Promise<string | null>;
+  publishing: boolean;
+  lastPublished: number | null;
+  canPublish: boolean;
+};
+
+const C = createContext<Ctx | null>(null);
+
+export function useControl(): Ctx {
+  const v = useContext(C);
+  if (!v) throw new Error("useControl must be used inside ControlProvider");
+  return v;
+}
+
+const LOCAL_KEY = "pneuma.cc.draft.v1";
+const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
+const EMPTY_PRIVATES: Privates = { sources: {}, secrets: {} };
+
+type LocalSnapshot = { draft: Draft; privates: Privates; unpublished: boolean };
+
+function readLocal(): LocalSnapshot | null {
+  try {
+    const raw = localStorage.getItem(LOCAL_KEY);
+    return raw ? (JSON.parse(raw) as LocalSnapshot) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function ControlProvider({ children }: { children: ReactNode }) {
+  const store = useStore();
+  const configured = isFirebaseConfigured();
+
+  const [access, setAccess] = useState<AccessState>(configured ? "loading" : "local");
+  const [user, setUser] = useState<User | null>(null);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [privates, setPrivates] = useState<Privates>(EMPTY_PRIVATES);
+  const [unpublished, setUnpublished] = useState(false);
+  const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [saveError, setSaveError] = useState("");
+  const [publishing, setPublishing] = useState(false);
+  const [lastPublished, setLastPublished] = useState<number | null>(null);
+
+  const loadedRef = useRef(false);
+  const dirtyRef = useRef(false); // there are edits not yet written to Firestore
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // 1. Who is signed in, and are they an admin?
+  useEffect(() => {
+    if (!configured || !auth || !db) return;
+    const database = db;
+    return onAuthStateChanged(auth, async (u) => {
+      setUser(u);
+      if (!u) {
+        setAccess("signedout");
+        return;
+      }
+      try {
+        const snap = await getDoc(doc(database, "admins", u.uid));
+        setAccess(snap.exists() ? "ready" : "notadmin");
+      } catch {
+        setAccess("notadmin");
+      }
+    });
+  }, [configured]);
+
+  // 2. Load the draft once access is granted and the storefront catalogue has loaded (used to seed a first draft).
+  useEffect(() => {
+    if (loadedRef.current) return;
+    if (access !== "ready" && access !== "local") return;
+    if (store.loading) return;
+    loadedRef.current = true;
+
+    const seed = (): Draft => ({
+      products: clean(store.products),
+      categories: clean(store.categories),
+      promos: clean(store.promos),
+      payments: clean(store.payments),
+      settings: { ...DEFAULT_SETTINGS, currency: STORE.currency, freeDeliveryOver: STORE.freeDeliveryOver, deliveryFee: STORE.deliveryFee },
+      reviews: clean(store.reviews),
+    });
+
+    (async () => {
+      const local = readLocal();
+      if (access === "ready" && db) {
+        try {
+          const [d, src, sec] = await Promise.all([
+            getDoc(doc(db, "cc_draft", "state")),
+            getDoc(doc(db, "cc_private", "sources")),
+            getDoc(doc(db, "cc_private", "payments")),
+          ]);
+          const priv: Privates = {
+            sources: (src.exists() ? (src.data().byProduct as Privates["sources"]) : undefined) ?? {},
+            secrets: (sec.exists() ? (sec.data().secrets as Privates["secrets"]) : undefined) ?? {},
+          };
+          setPrivates(priv);
+          if (d.exists()) {
+            const data = d.data();
+            const { dirty, updatedAt, publishedAt, ...rest } = data as Draft & { dirty?: boolean; updatedAt?: number; publishedAt?: number };
+            void updatedAt;
+            // A newer local copy (edits made while offline or before saving finished) wins.
+            if (local && local.unpublished && local.draft) {
+              setDraft(local.draft);
+              setUnpublished(true);
+              dirtyRef.current = true;
+              setSaveState("saving");
+            } else {
+              setDraft(rest as Draft);
+              setUnpublished(Boolean(dirty));
+            }
+            setLastPublished(typeof publishedAt === "number" ? publishedAt : null);
+          } else {
+            setDraft(local?.draft ?? seed());
+            setUnpublished(local?.unpublished ?? store.isDemo);
+            dirtyRef.current = true; // write the first draft to Firestore
+          }
+        } catch {
+          setDraft(local?.draft ?? seed());
+          setUnpublished(true);
+          setSaveError("Could not read the saved draft from Firestore. Showing the copy saved in this browser.");
+          setSaveState("error");
+        }
+      } else {
+        setDraft(local?.draft ?? seed());
+        setPrivates(local?.privates ?? EMPTY_PRIVATES);
+        setUnpublished(local?.unpublished ?? true);
+      }
+    })();
+  }, [access, store]);
+
+  // 3. Autosave (debounced): browser first, then Firestore.
+  const persist = useCallback(
+    async (d: Draft, p: Privates, dirty: boolean) => {
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d, privates: p, unpublished: dirty } satisfies LocalSnapshot));
+      } catch {
+        /* storage full or blocked; Firestore is the real copy */
+      }
+      if (access !== "ready" || !db) {
+        setSaveState("saved");
+        return;
+      }
+      try {
+        const b = writeBatch(db);
+        b.set(doc(db, "cc_draft", "state"), { ...clean(d), dirty, updatedAt: Date.now() }, { merge: false });
+        b.set(doc(db, "cc_private", "sources"), { byProduct: clean(p.sources) });
+        b.set(doc(db, "cc_private", "payments"), { secrets: clean(p.secrets) });
+        await b.commit();
+        dirtyRef.current = false;
+        setSaveState("saved");
+        setSaveError("");
+      } catch (e) {
+        setSaveState("error");
+        setSaveError(e instanceof Error ? e.message : "Could not save");
+      }
+    },
+    [access],
+  );
+
+  const latest = useRef<{ draft: Draft | null; privates: Privates; unpublished: boolean }>({ draft: null, privates: EMPTY_PRIVATES, unpublished: false });
+  useEffect(() => {
+    latest.current = { draft, privates, unpublished };
+  }, [draft, privates, unpublished]);
+
+  const schedule = useCallback(() => {
+    setSaveState("saving");
+    dirtyRef.current = true;
+    if (timer.current) clearTimeout(timer.current);
+    timer.current = setTimeout(() => {
+      const { draft: d, privates: p, unpublished: u } = latest.current;
+      if (d) void persist(d, p, u);
+    }, 700);
+  }, [persist]);
+
+  // First-draft write after seeding.
+  useEffect(() => {
+    if (draft && dirtyRef.current) schedule();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [draft === null]);
+
+  // Do not lose a pending save when the tab is closed.
+  useEffect(() => {
+    const flush = () => {
+      if (timer.current) clearTimeout(timer.current);
+      const { draft: d, privates: p, unpublished: u } = latest.current;
+      if (d && dirtyRef.current) {
+        try {
+          localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d, privates: p, unpublished: u } satisfies LocalSnapshot));
+        } catch {
+          /* ignore */
+        }
+        void persist(d, p, u);
+      }
+    };
+    window.addEventListener("pagehide", flush);
+    return () => window.removeEventListener("pagehide", flush);
+  }, [persist]);
+
+  const edit = useCallback(
+    (fn: (d: Draft) => Draft) => {
+      setDraft((current) => {
+        if (!current) return current;
+        const next = fn(current);
+        latest.current = { ...latest.current, draft: next, unpublished: true };
+        return next;
+      });
+      setUnpublished(true);
+      latest.current.unpublished = true;
+      schedule();
+    },
+    [schedule],
+  );
+
+  const editPrivates = useCallback(
+    (fn: (p: Privates) => Privates) => {
+      setPrivates((current) => {
+        const next = fn(current);
+        latest.current = { ...latest.current, privates: next };
+        return next;
+      });
+      schedule();
+    },
+    [schedule],
+  );
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    if (!auth) return "Firebase is not connected.";
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+      return null;
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? "";
+      if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) return "Wrong email or password.";
+      if (code.includes("too-many-requests")) return "Too many attempts. Wait a minute and try again.";
+      return "Could not sign in. Check your connection and try again.";
+    }
+  }, []);
+
+  const logOut = useCallback(async () => {
+    if (auth) await signOut(auth);
+  }, []);
+
+  const publish = useCallback(async (): Promise<string | null> => {
+    const d = latest.current.draft;
+    if (!d) return "Nothing to publish yet.";
+    if (access !== "ready" || !db) return "Publishing needs Firebase and a signed-in admin.";
+    setPublishing(true);
+    try {
+      // Make sure the very latest draft is saved first.
+      if (timer.current) clearTimeout(timer.current);
+      await persist(d, latest.current.privates, true);
+
+      const database = db;
+      const existing = await getDocs(collection(database, "products"));
+      const keep = new Set(d.products.map((p) => p.id));
+      const ops: ((b: WriteBatch) => void)[] = [];
+      d.products.forEach((p) => {
+        ops.push((b) => b.set(doc(database, "products", p.id), { ...clean(p), status: p.hidden ? "hidden" : "published" }));
+      });
+      existing.docs.forEach((snap) => {
+        if (!keep.has(snap.id)) ops.push((b) => b.delete(snap.ref));
+      });
+      const publishedAt = Date.now();
+      ops.push((b) =>
+        b.set(doc(database, "site_content", "live"), {
+          categories: clean(d.categories),
+          promos: clean(d.promos),
+          payments: clean(d.payments),
+          settings: clean(d.settings),
+          reviews: clean(d.reviews),
+          publishedAt,
+        }),
+      );
+      for (let i = 0; i < ops.length; i += 400) {
+        const b = writeBatch(database);
+        ops.slice(i, i + 400).forEach((op) => op(b));
+        await b.commit();
+      }
+      await setDoc(doc(database, "cc_draft", "state"), { dirty: false, publishedAt }, { merge: true });
+      setUnpublished(false);
+      latest.current.unpublished = false;
+      setLastPublished(publishedAt);
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d, privates: latest.current.privates, unpublished: false } satisfies LocalSnapshot));
+      } catch {
+        /* ignore */
+      }
+      return null;
+    } catch (e) {
+      return e instanceof Error ? e.message : "Publishing failed.";
+    } finally {
+      setPublishing(false);
+    }
+  }, [access, persist]);
+
+  const value = useMemo<Ctx>(
+    () => ({
+      access,
+      user,
+      signIn,
+      logOut,
+      draft,
+      privates,
+      edit,
+      editPrivates,
+      unpublished,
+      saveState,
+      saveError,
+      publish,
+      publishing,
+      lastPublished,
+      canPublish: access === "ready",
+    }),
+    [access, user, signIn, logOut, draft, privates, edit, editPrivates, unpublished, saveState, saveError, publish, publishing, lastPublished],
+  );
+
+  return <C.Provider value={value}>{children}</C.Provider>;
+}

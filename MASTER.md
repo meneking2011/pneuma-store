@@ -1,48 +1,213 @@
-# Pneuma Store - MASTER.md
+# Pneuma Store — MASTER.md
 
-**Project:** Pneuma Store, a global immersive dropshipping store.
-**Range:** Sleep, Back & Neck Recovery + Solar & Power. One catalogue, sold worldwide.
-**Repo:** https://github.com/meneking2011/pneuma-store (Vercel project `pneuma-store`, auto-builds from `main`)
-**Last updated by:** Claude, 2026-11-29
+> **This is the single source of truth.** Any person or AI agent (Claude, Grok, ChatGPT, v0, a human developer) must read this whole file before touching the project, and must update the "Status" and "Change log" sections when they finish. If the code and this file disagree, verify the code, then fix this file.
 
-## Rules (do not break)
-- Read this file first. Update it after every change.
-- No API keys in code or GitHub. Supplier keys live in Firestore only. Payment secrets live on the server only.
-- No country, Nigeria, US, NGN or USD wording in the UI. One store currency, set by env var, shown as a symbol only.
-- Never capture raw card numbers on this site. Card entry happens on the payment provider's hosted page.
-- Mobile and desktop layouts differ but share the same UX/UI. Every 3D/motion piece has a fallback (poster image, reduced motion).
-- Theme: navy #050A1F, blue #2563EB, cyan #22D3EE, violet #8B5CF6, peach #FDBA74. Plus Jakarta Sans headlines, Inter body.
+Last updated: 2026-11-29 (second session) by Claude.
 
-## Status (honest)
-The uploaded archive contents were pushed to GitHub `main` in commit `f07cbd6`; `src/app/globals.css` is preserved, and the requested legacy folders were already absent. The Vercel project is linked to this repository's `main` branch, with the Next.js preset, automatic/default build settings, and Node.js 26.x. The production build and deployment succeeded for `main` (`f07cbd6`); the deployment is Ready at `https://pneuma-store-delta.vercel.app`. Vercel Authentication currently protects the `.vercel.app` deployment URLs.
+---
 
-## What exists
-- **Hero** (`components/store/HeroVortex.tsx`): the supplied vortex video as the background; four product videos emerge from its eye, rotate (baked in the video), grow and drift left, fade before the copy. Swipe left speeds the drift; rotation never changes. Name, price and a glass Add to cart ride under each product (visible while it is large). Hover slows the drift so the button is easy to hit. Reduced motion or no WebGL: still posters.
-- **Transparent product video** (`AlphaVideo.tsx`): each product is an opaque mp4/webm with colour on the left half and matte on the right; a small WebGL shader rebuilds transparency and adds a mirrored reflection. Works on Safari. Verified in headless Chromium with the pillow clip.
-- **Media** (`public/media`): `vortex.*`, and `products/<slug>.mp4|.webm|-poster.png` for neck-pillow, solar-power-bank, solar-lantern, solar-fan. Backgrounds removed with OpenCV GrabCut; small edge artefacts remain (fan frame 4, pillow suction cups). Vortex loop crossfades its last 24 frames into the first.
-- **Backdrop** (`backdrop/SiteBackdrop.tsx`): fixed WebGL aurora + glossy floor on every page.
-- **Pages:** `/` (hero, scroll dive, featured tilt cards, two collection panels), `/shop` (perspective carousel + filters + tilt grid), `/collections/[key]` (`sleep-recovery`, `solar`), `/product/[slug]`, `/checkout` (`/cart` redirects there), cart drawer, short footer.
-- **Checkout:** contact + address, then payment choice: Credit/debit card (pick Visa, Mastercard, Verve, American Express, Other), Stripe, Paystack, PayPal. It POSTs ids/options/quantities to `NEXT_PUBLIC_CHECKOUT_ENDPOINT` and redirects to the returned `{ url }`. Without that endpoint it shows "Payments are not connected yet". The server MUST re-price the order from Firestore. Server code does not exist yet.
-- **Catalogue:** live from Firestore `products` (published). If empty, 4 demo products show with a "Demo catalogue" pill. Replace them from Admin (not built). Field map is in `lib/catalog/map.ts`: `price`, `collection`, `video`, `videoAspect`, `imageUrl`, `variants`, `benefits`, `stock`.
+## 0. Start here (60-second summary)
 
-## Env vars (Vercel, all optional)
-- `NEXT_PUBLIC_STORE_CURRENCY` default `USD` (symbol shown only; set to your real store currency)
-- `NEXT_PUBLIC_FREE_DELIVERY_OVER` default `100`
-- `NEXT_PUBLIC_DELIVERY_FEE` default `8`
-- `NEXT_PUBLIC_CHECKOUT_ENDPOINT` your payment-session endpoint
-- Firebase web config keys as already used by `lib/firebase/client.ts`
+- **What it is:** Pneuma, a premium, cinematic, 3D-feeling **global dropshipping store**. Two product ranges: **Sleep, Back & Neck Recovery** and **Solar & Power**. One catalogue, sold worldwide. No country-specific anything.
+- **Owner:** a non-developer founder (timezone Africa/Lagos). Wants an award-level immersive website, built with **free tools only**, and wants plain-language explanations.
+- **Repo:** https://github.com/meneking2011/pneuma-store (branch `main` is the live branch).
+- **Hosting:** Vercel builds `main` automatically. Live demo (first build succeeded): https://pneuma-store-delta.vercel.app . The project is moving to a different Vercel account (section 11). `firebase.json` also has a Firebase Hosting block (`source: "."`); the founder's other account already serves a `.web.app` site that way.
+- **State of the code:** the storefront built and deployed on Vercel (first build). The **Control Center** (admin) was added afterwards and has **not been built or run yet** (only syntax-parsed). First job: push, read the Vercel build log, fix errors (section 9).
+- **Not built yet:** payment server, order creation at checkout, product import (CSV/supplier), a polished sign-in page, Firebase project hookup in this repo's env vars.
+- **Golden rules:** no API keys in code or GitHub; never collect raw card numbers on our site; every 3D/motion feature needs a fallback; mobile and desktop layouts differ but feel like the same product.
 
-## Delete from the repo when uploading
-`src/components/three/` (whole folder), `src/app/collections/[country]/`, `src/app/globals.css` stays (do not delete).
+---
 
-## Known risks / next
-1. The production build passed on Vercel for commit `f07cbd6` (Next.js 16.4.6; TypeScript completed). Browser verification remains limited: deployment URLs require Vercel Authentication, and the local agent browser could not create a WebGL context for the scroll-dive scene.
-2. DiveStage still talks about a pillow with illustrative layers; revisit copy for the solar range.
-3. Hero timing and positions (`journey()` in HeroVortex) need tuning on real devices.
-4. Not built: Admin + product import, Firebase project connection, payment server (Stripe/Paystack/PayPal sessions + webhooks), order storage.
-5. A `v0` branch exists unmerged.
-6. Free plugins worth adding: Firebase (MCP), Figma, Stripe (test mode), Sentry/Vercel Analytics.
+## 1. Vision and brand
 
-## Change log
+- **Hero idea:** a full-screen swirling blue/violet **vortex** (a supplied video). Products **emerge from the eye of the vortex**, rotate, hover, grow and drift **left** toward the headline, then fade before reaching the text. Swiping left speeds up the drift (rotation speed never changes). Name and price sit directly under each product; there are **no cards or borders** in the hero; the Add to cart button is **glass**.
+- **Other pages:** reuse the vortex/aurora colours with a glossy mirrored floor, glass cards, 3D-tilting clickable cards, and a perspective carousel with a "selected" panel plus filters (inspired by the founder's reference images 4 and 5).
+- **Hero copy (fixed):** "Reimagine Your Comfort" / "Premium solutions for better sleep, stronger posture and a healthier you." / button "Explore Collection →" / trust items "Premium Quality", "Fast Delivery", "Secure Checkout".
+- **Colours:** navy `#050A1F`, blue `#2563EB`, cyan `#22D3EE`, violet `#8B5CF6`, peach `#FDBA74`. **Fonts:** Plus Jakarta Sans (headlines), Inter (body).
+- **Layouts:** a deliberately different mobile layout and desktop layout, same UX and same UI language.
+- **Footer:** must stay **short** (copyright + two links). The founder explicitly asked to remove long footers and "unnecessary information".
 
-- 2026-11-29 (v0): Uploaded archive contents to GitHub `main` (`f07cbd6`), kept `src/app/globals.css`, confirmed the requested old folders were absent, set the existing Vercel project to the Next.js preset with automatic build defaults (Node 26.x), and verified a successful production build/deployment at `https://pneuma-store-delta.vercel.app`. Vercel Authentication protects the `.vercel.app` URL.
+## 2. Hard requirements (from the founder)
+
+1. **Global store.** Remove/avoid all mention of Nigeria, NGN, the United States, USD or any country toggle. One store currency, set by environment variable, shown as a symbol only.
+2. **Payments:** the customer chooses. Offer **Credit/debit card** (then pick the network: Visa, Mastercard, Verve, American Express, Other), **Stripe**, **Paystack**, **PayPal**. **Never** build raw card-number inputs on our pages (PCI). Card entry happens on the provider's hosted page.
+3. **Products come from Firestore** (live). The founder allowed **fake demo products** until real ones are added from Admin.
+4. **No secrets in GitHub or code.** Supplier API keys live in Firestore (admin-only), payment secrets live on the server only.
+5. **Free tools only** (Firebase free tier, Vercel, GitHub, free MCP connectors).
+6. **Fallbacks:** reduced-motion and no-WebGL users still get a good page (posters instead of video, CSS gradient instead of shader).
+7. **Admin (future):** Shopify-style import (CSV/URL/supplier), edit prices/titles/media, publish/unpublish.
+8. Keep this MASTER.md updated and copy-pasteable for the next agent.
+
+## 3. Tech stack
+
+Next.js 16 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4 (only `@import "tailwindcss"` is used; the styling is hand-written CSS) · GSAP + ScrollTrigger · Lenis (smooth scroll) · React Three Fiber + drei + three (only used by the scroll-dive section) · Firebase (Firestore live `onSnapshot`; Auth, Storage, Functions, Hosting planned) · raw WebGL for the backdrop and product-video shader · Vercel for hosting.
+
+Planned: Stripe, Paystack, PayPal server-side session creation; Firebase Functions or Next.js route handlers for that.
+
+## 4. File map (what each file does)
+
+```
+MASTER.md                        this file
+firestore.rules                  Firestore security (public read of published data; everything else admin-only)
+tools/cutout.py                  background-removal script used to make the product clips (see section 7)
+public/media/vortex.mp4|.webm|-poster.jpg        the founder's vortex video (seamless loop, used as-is)
+public/media/products/<slug>.mp4|.webm|-poster.png   transparent product clips (colour|matte side by side)
+
+src/app/layout.tsx               fonts, global CSS, providers, backdrop, header, footer, drawer, demo pill
+src/app/globals.css              original base styles from the first scaffold (do not delete)
+src/app/store.css                ALL new storefront styles; loaded after globals.css so it wins
+src/app/page.tsx                 Home: hero, scroll dive, featured tilt cards, two collection panels
+src/app/shop/page.tsx            Shop (renders ShopView)
+src/app/collections/[key]/page.tsx   key = "sleep-recovery" | "solar"
+src/app/product/[slug]/page.tsx  Product page (transparent video, options, qty, Add to cart / Buy now)
+src/app/checkout/page.tsx        Checkout form + payment method choice
+src/app/cart/page.tsx            redirects to /checkout
+
+src/components/backdrop/SiteBackdrop.tsx   fixed WebGL aurora + glossy floor behind every page
+src/components/backdrop/shaders.ts         the GLSL (also contains a vortex function; currently unused, aurora only)
+src/components/store/HeroVortex.tsx        the hero (video background + flying products + swipe boost)
+src/components/store/AlphaVideo.tsx        plays a transparent product clip via WebGL shader + reflection
+src/components/store/StoreProvider.tsx     cart + live catalogue (Firestore, demo fallback) + drawer state
+src/components/store/ProductCard.tsx       3D-tilting glass card
+src/components/store/ShopView.tsx          perspective carousel + filters + grid
+src/components/store/HomeFeatured.tsx      4 featured cards on the home page
+src/components/store/CartDrawer.tsx        slide-in bag
+src/components/store/SiteHeader.tsx, Footer.tsx, DemoNotice.tsx, ProductArt.tsx, useCapabilities.ts
+src/components/immersive/*                 Lenis smooth scroll + the sticky 560vh "dive" section (R3F, from the first build)
+src/lib/catalog/types.ts, settings.ts, helpers.ts, map.ts, demo.ts   product + category types, store settings, money format, Firestore mapping, demo products
+src/lib/catalog/live.ts                  promos/countdown maths, payment config, settings, demo reviews: what the Control Center publishes to site_content/live
+src/components/store/PromoBar.tsx        top banner with rotating messages and (looping) countdown
+src/components/store/StoreChrome.tsx     storefront frame (backdrop, header, footer, drawer, tracker); skipped on /control-center
+src/components/store/AnalyticsTracker.tsx + src/app/api/track/route.ts   page-view/click tracking; server reads the visitor IP and writes to Firestore
+src/app/control-center/*                 the Control Center (admin): home, orders, products (+[id] editor), categories, customers, analytics, marketing, reviews, payments, settings
+src/lib/control/ControlProvider.tsx      auth gate, draft autosave (Firestore + browser), publish, private data
+src/lib/control/data.ts, types.ts, upload.ts   orders + analytics hooks (demo fallback), shared types, Storage upload
+src/lib/firebase/client.ts, products.ts, siteContent.ts              Firebase init + live subscriptions
+```
+
+## 5. Data model (Firestore)
+
+Public read is allowed **only** where noted; everything else requires a Firebase Auth user with custom claim `admin: true` (set with the Admin SDK).
+
+- `products/{id}` — public read only if `status == "published"`. Fields used by the storefront: `title`, `slug`, `tagline`, `description`, `collection` (`"sleep-recovery"` or `"solar"`), `price` (number, store currency), `accent` (hex), `variants` (string[]), `benefits` (string[]), `stock` (number), `imageUrl` (transparent PNG), `video` (path **without extension**, the site loads `.mp4` then `.webm`), `videoAspect` (product width ÷ height, see section 7), `status`.
+- `reviews/{id}` — public if `status == "published"`: `name`, `rating`, `body`.
+- `site_content/home` — public: `heroPosterUrl`, `layerLabels`.
+- `collections/{id}` — public (reserved).
+- `suppliers`, `imported_products`, `orders`, `customers`, `settings` — admin only (not built yet).
+- **Control Center data (all admin-only):** `admins/{uid}` (existence = admin; created by hand), `cc_draft/state` (the whole draft: products, categories, promos, payments, settings, reviews, `dirty`, `publishedAt`), `cc_private/sources` (`byProduct[id] = {sourceUrl, note}`: where each product was found; never published), `cc_private/payments` (`secrets`: payment secret keys; never published), `orders/{id}` (`number, createdAt, customerName, email, productId, productTitle, imageUrl, amount, method, status`), `analytics_batches/{id}` (public CREATE only; `ip, deviceId, ua, country, at, events[{t,type,path,label}]`).
+- **Published by the Publish button:** every draft product is written to `products/{id}` with `status` `"published"` (or `"hidden"` when switched off); products deleted in the draft are deleted live; everything else goes to `site_content/live` (`categories, promos, payments, settings, reviews, publishedAt`).
+- Product extra fields: `collection` is any category slug; `videoUrl` (uploaded clip URL, wins over `video`); `videoMode` `"matte"` or `"key"`; `hidden`.
+- If Firestore has **zero** published products (or is not configured), the site shows the 4 demo products from `src/lib/catalog/demo.ts` (no on-screen "demo" label: the founder asked for none on the storefront).
+
+## 6. Environment variables (set in Vercel → Settings → Environment Variables)
+
+| Name | Default | Meaning |
+|---|---|---|
+| `NEXT_PUBLIC_STORE_CURRENCY` | `USD` | ISO code; shown as a symbol only. Set to the real store currency. |
+| `NEXT_PUBLIC_FREE_DELIVERY_OVER` | `100` | Free delivery threshold. |
+| `NEXT_PUBLIC_DELIVERY_FEE` | `8` | Flat delivery fee below the threshold. |
+| `NEXT_PUBLIC_CHECKOUT_ENDPOINT` | empty | URL of the server endpoint that creates the payment session. Empty = checkout says "Payments are not connected yet". |
+| `NEXT_PUBLIC_FIREBASE_*` | empty | Firebase web config. Read `src/lib/firebase/client.ts` for the exact names. Without them the site runs in demo mode. |
+
+Secrets (Stripe secret key, Paystack secret key, PayPal secret, Firebase Admin key) **never** go in the repo or `NEXT_PUBLIC_` variables. They belong in server-only env vars.
+
+## 7. Media pipeline (how the videos were made)
+
+The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating products** (neck pillow, solar power bank, solar lantern, solar fan), all on plain backgrounds.
+
+- **Vortex:** used exactly as supplied, re-encoded to `vortex.mp4` (H.264) and `vortex.webm` (VP9) plus a poster. The last 24 frames are crossfaded into the first so the loop has no jump.
+- **Products:** background removed with OpenCV GrabCut (`tools/cutout.py <input.mp4> <slug> [peel]`; `peel` removes bright floor patches and suits dark products; the fan was run without it). Output per product: `<slug>.mp4` and `<slug>.webm`, where the **left half is the colour (premultiplied) and the right half is a greyscale matte**, plus a transparent `<slug>-poster.png`. The script prints `crop w h frames aspect`: the **aspect** goes into the product's `videoAspect`.
+- **Why side-by-side instead of alpha WebM:** alpha WebM/HEVC is unreliable on Safari/iOS. `AlphaVideo.tsx` rebuilds transparency in a tiny WebGL shader (and draws the mirrored reflection), which works everywhere WebGL works.
+- Current `videoAspect` values: neck-pillow 1.0, solar-power-bank 1.7793, solar-lantern 0.7241, solar-fan 0.4834.
+- Known cosmetic flaws: slight edge ragged-ness on the fan in one frame, pillow suction cups. A better cut-out (e.g. a proper matting model) would improve it.
+- To add a new product video: run the script, put the three outputs in `public/media/products/`, then create the product (later in Admin) with `video`, `imageUrl`, `videoAspect`. (Later: move media to Firebase Storage and store full URLs.)
+
+## 8. Status (be honest, update this)
+
+| Area | State |
+|---|---|
+| Storefront pages, hero, shop, product, cart drawer, checkout UI | Uploaded archive applied. `pnpm run build` and `pnpm run typecheck` pass. Browser content loaded; WebGL visualization could not be verified in the sandbox. |
+| Product-video shader (`AlphaVideo`) | Prior verification in headless Chromium with the pillow clip; this update did not re-verify transparency. |
+| Backdrop aurora shader | Prior visual verification; this update's browser could not create a WebGL context. |
+| TypeScript | `pnpm run typecheck` and `pnpm run build` pass locally. |
+| Scroll-dive section (R3F) | Build passes; browser visual check limited by sandbox WebGL context failure. Copy still describes a pillow's layers. |
+| Firebase | Code written; no real Firebase project connected; env vars not set. |
+| Payments | UI only. No server code. |
+| Control Center (admin) | Included in archive; local production build passes. Needs Firebase setup. Import and polished sign-in not built. |
+| GitHub | Changes are being prepared for the explicitly requested `main` update. |
+
+
+## 8b. Control Center (admin) — how it works
+
+Route: `/control-center` (named "Control Center"; hidden from search engines; no storefront header/footer). Sections: Home, Orders, Products, Categories, Customers, Analytics, Marketing, Reviews, Payments, Settings. A top bar shows save status and the **Publish to live site** button.
+
+- **Drafts and publishing.** Every edit autosaves (about 0.7 s later) to Firestore `cc_draft/state` and to this browser's localStorage, so closing the tab loses nothing and you can publish after reopening (even from another device when Firebase is connected). The live site only changes when **Publish** is pressed. Publish writes `products/*` and `site_content/live`, then clears the "unpublished" flag. The storefront listens live, so it updates without a redeploy.
+- **Preview mode.** If Firebase env vars are missing, the Control Center still opens (no sign-in), edits stay in this browser only, uploads and publishing are disabled and a banner says so.
+- **Products.** Existing/demo products are loaded into the draft the first time, so all of them are editable. Add product form: name, short line, description, price, stock, category (existing or "create new"), options, benefits, accent colour, visible toggle, **image upload** (floats and turns in 3D in the hero when there is no video), **video upload** (plays in the hero; "plain background: remove automatically" uses a colour-key shader, or choose "already transparent" for our side-by-side format), and a **private "where you found it" URL + note**. That URL appears only in the Control Center (Products list and Orders), never on the site, because it lives in `cc_private/sources`.
+- **Orders.** Table with order number, customer, product (image), product ID, amount, payment method, status (editable), and the private source URL. Shows demo rows (marked) until real orders exist. Nothing creates orders yet (payments are not built).
+- **Analytics.** Every page view and click is counted (repeat visits from the same device count every time) with the visitor IP (read on the server from `x-forwarded-for`), a random per-device ID (localStorage), country (Vercel header) and the clicked label. Views: totals, visits per IP, repeat visits per device, top pages, top clicks, latest activity, range filter. Events are batched (one Firestore doc per batch of up to 50 events, via `/api/track`). Uses the public web API key and a create-only rule. The page reads the latest 400 batches, which is fine for a demo; move to aggregated counters or an analytics service for scale. Demo data is shown (marked) until real events exist. IPs are personal data in some countries; add a privacy notice.
+- **Marketing.** Banner messages with optional countdown to a date, or a **loop** (restarts every N hours from a chosen start). Multiple active messages rotate every 6 s. Expired non-looping countdowns hide themselves.
+- **Reviews.** Feed the "Inside the reviews" part of the home dive. Until real ones are published, three sample reviews show there (unlabelled by request; replace them with real customer words).
+- **Payments.** Switch Stripe / Paystack / PayPal / card on or off, edit names and instructions, save public keys (published) and **secret keys (private, never published)**, configure card networks, and add **manual bank transfer** details (shown at checkout when enabled). Checkout reads this config. Real charging still needs the payment server (section 9, step 5).
+- **Settings.** Store name, currency code, delivery fee, free-delivery threshold (published and applied by `applySettings()`).
+- **Sign-in.** A plain email+password screen (Firebase Auth) exists because publishing needs a signed-in admin. A polished sign-in page is still planned for later. A signed-in user who is not an admin sees step-by-step instructions plus their user ID.
+
+### One-time setup to switch the Control Center on (non-developer steps)
+1. Firebase console → create/open the project → Build → **Authentication** → Sign-in method → enable **Email/Password** → Users → **Add user** (your email + password). Copy that user's **User UID**.
+2. Build → **Firestore Database** → create it if needed → add collection `admins` → add a document whose **Document ID is the User UID** (any field, e.g. `role` = `owner`).
+3. Build → **Storage** → get started (needed for image/video uploads).
+4. Deploy the rules from this repo: `firestore.rules` and `storage.rules` (Firebase console → Rules tabs → paste, Publish; or `firebase deploy --only firestore:rules,storage`).
+5. Add the six `NEXT_PUBLIC_FIREBASE_*` values (Project settings → Your apps → Web app config) to Vercel → Environment Variables, then redeploy. Also add the Vercel domain under Authentication → Settings → Authorized domains.
+6. Open `/control-center`, sign in, edit, press **Publish**.
+
+## 9. How to continue (do in this order)
+
+1. **Get a clean build of the Control Center.** The storefront already deployed once on Vercel. Push the new code, read the Vercel build log and fix errors. Likely trouble spots: `ControlProvider.tsx` (Firebase types, `satisfies`), `control-center/products/[id]/page.tsx`, `data.ts`, `api/track/route.ts`.
+2. **Look at it in a browser** (desktop and a real phone). Tune the hero: `journey()` and `LOOP_SECONDS` in `HeroVortex.tsx` control path, scale, fade and speed. Check the product labels line up under the products and the Add to cart button is clickable (hovering slows the drift to help).
+3. **Remove from the repo** anything left over from the old build: the whole folder `src/components/three/` and `src/app/collections/[country]/` if they still exist (they are not used any more).
+4. **Connect Firebase** using the one-time setup in section 8b (the founder's other account already has a Firebase project; reuse it). Then test: sign in, edit a product, Publish, confirm the live site changes; upload an image and a video; check Analytics fills; check the private source URL never appears on the public site or in the `products` documents.
+5. **Payments:** build a server endpoint (Next.js route handler or Firebase Function) that (a) receives `{ method, network, customer, items:[{productId, variant, qty}] }`, (b) **re-reads prices from Firestore** (never trust the browser), (c) creates a Stripe Checkout Session / Paystack transaction / PayPal order, (d) returns `{ url }`, plus webhooks that write `orders`. Set `NEXT_PUBLIC_CHECKOUT_ENDPOINT` to its URL.
+6. **Admin extras:** Shopify-style CSV/URL import, supplier keys screen, a polished sign-in page, creating orders from checkout (bank transfer first), email notifications, discount codes (marketing currently = banner + countdown only).
+7. **Polish:** light, airy sections after the dive; update dive copy for both ranges; real GLB models if wanted; accessibility pass; performance pass (four videos decode on the home hero; check low-end phones).
+
+## 10. Design guardrails for whoever edits the UI
+
+- Do not add borders/cards inside the hero. Keep hero text: left on desktop, top on mobile.
+- Keep `backdrop-filter` off any element that has `transform-style: preserve-3d` children (it flattens 3D). The tilt card puts its blur on a child layer `.tc-bg` for that reason.
+- `body` background must stay transparent so the fixed backdrop shows; `html` carries the navy fallback.
+- Do not put `overflow:hidden` on a wrapper around the sticky dive section (it breaks `position: sticky`); use `overflow-x: clip` on `body` instead.
+- `globals.css` styles every `<footer>`; the cart drawer footer is overridden in `store.css` for that reason.
+- Only one currency; format money with `formatMoney()` (never hard-code symbols).
+- Anything animated must respect `prefers-reduced-motion` (use `useCapabilities()`).
+
+## 11. Hosting and handoff
+
+- **Source of truth is the GitHub repo.** Vercel is just a build/host target and can be swapped without losing anything but environment variables and domains.
+- The first Vercel account used up its one-time credit. The project is being moved to the founder's other Vercel account (renewable credits). Steps are in `PROMPTS.md` (prompt A).
+- Note: Vercel's free **Hobby** plan is intended for personal, non-commercial use. A store taking real payments will need a paid plan eventually; check Vercel's current terms.
+- The Firebase plan in the original brief mentioned Firebase Hosting, and `firebase.json` has `"hosting": {"source": "."}` (Firebase's framework-aware Next.js hosting, which usually needs the Blaze plan). The founder's other account already serves a `.web.app` site that way. Decision pending; staying on Vercel is simplest, with Firebase for data, auth and storage. Do not run both hosts at once.
+- GitHub branches: `main` and `v0/pneuma-store-development-29fd9c7d` (two small v0 commits: a `pnpm-lock.yaml`, `public/images/recovery-gun.svg` and a hero tweak, all superseded). Ignore or delete the v0 branch.
+
+## 12. Working agreements with the founder
+
+- Explain things in plain language; short answers; say honestly what is unverified.
+- Never claim "builds" or "deployed" without having seen a real build log.
+- Do not paste secrets into chat. If an access token is offered, suggest using the platform's integration instead.
+- List any free plugins/connectors that would help (Firebase, Figma, Stripe test mode, Vercel, Sentry or Vercel Analytics).
+- Ask before using paid or credit-consuming features (e.g. AI image generation).
+
+## 13. History (why things are the way they are)
+
+1. Project started as a multi-AI build (ChatGPT, Claude, Grok, v0). A scaffold was committed (Next.js 16 + Firebase foundation, empty state, no demo products).
+2. Claude added Lenis + GSAP scroll-dive with an R3F exploded model, a Firestore reviews chapter and the security rules.
+3. Founder asked for the vortex hero, products emerging from it, a glassy floor, tilting cards, different mobile layout, and permitted demo products.
+4. Claude wrote an R3F-model-based version, then the founder supplied real videos and changed direction: use the vortex video exactly, use the product videos with backgrounds removed, make the store global, shorten the footer, let customers pick Stripe/other methods and card networks. The R3F product models were deleted and the current video-based storefront written.
+5. A `v0` branch exists on GitHub, unmerged; review before reuse.
+
+## 14. Change log
+
+- 2026-11-29 (v0): Re-applied the supplied archive, kept `src/app/globals.css`, confirmed the requested legacy folders were absent, and verified `pnpm run typecheck` and `pnpm run build`. Browser verification was limited because the sandbox could not create a WebGL context. Preparing the requested `main` publish.
+- 2026-11-29 (Claude, session 2): Control Center added (`/control-center`), dynamic categories, uploaded image/video products (plain-background keying), promo/countdown banner with loop, visitor analytics (`/api/track`), demo reviews in the immersive section, hero Add to cart button made larger (46px tall, 14px text), all demo labels removed from the storefront, checkout reads published payment methods (incl. bank transfer), new `firestore.rules` and `storage.rules` (admins collection). Unbuilt.
+- 2026-11-29 (Claude): global-store rewrite, video hero, `AlphaVideo`, new pages, checkout UI, new `store.css`, media added, MASTER.md rewritten, `tools/cutout.py` added. Unbuilt.
+- 2026-11-27 (Claude): scroll-dive, Lenis, rules, reviews.
+- Earlier: scaffold by the other agents (commit fc7250a).

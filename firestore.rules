@@ -2,12 +2,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Admin = Firebase Auth user with custom claim { admin: true }, set server-side with the Admin SDK.
+    // Admin = a signed-in user who has a document in `admins/{their uid}` (created by hand in the Firebase console),
+    // or who carries the custom claim { admin: true }.
     function isAdmin() {
-      return request.auth != null && request.auth.token.admin == true;
+      return request.auth != null && (
+        request.auth.token.admin == true ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
     }
 
-    // Public storefront content
+    // A signed-in user may check whether THEY are an admin. Nobody can write here from the browser.
+    match /admins/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+
+    // Public storefront content (site_content/live is what the Control Center publishes).
     match /site_content/{doc} {
       allow read: if true;
       allow write: if isAdmin();
@@ -17,7 +27,7 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Public reads are limited to published documents. Unpublish = disappears from the storefront.
+    // Public reads are limited to published documents. Hidden or deleted products disappear from the storefront.
     match /products/{id} {
       allow read: if resource.data.status == "published" || isAdmin();
       allow write: if isAdmin();
@@ -27,7 +37,17 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
-    // Everything else (suppliers with API keys, imported_products, orders, customers, settings): admin only.
+    // Visitor analytics: anyone may ADD one batch (strict shape, size-limited); only admins may read.
+    match /analytics_batches/{id} {
+      allow create: if request.resource.data.keys().hasOnly(['ip', 'deviceId', 'ua', 'country', 'at', 'events'])
+        && request.resource.data.ip is string && request.resource.data.ip.size() <= 64
+        && request.resource.data.deviceId is string && request.resource.data.deviceId.size() <= 64
+        && request.resource.data.events is list && request.resource.data.events.size() <= 50;
+      allow read: if isAdmin();
+      allow update, delete: if false;
+    }
+
+    // Control Center drafts, private data (source URLs, payment secrets), orders, customers, settings: admin only.
     match /{document=**} {
       allow read, write: if isAdmin();
     }

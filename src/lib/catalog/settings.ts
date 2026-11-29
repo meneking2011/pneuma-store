@@ -11,3 +11,10 @@ export const STORE = {
   freeDeliveryOver: Number(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER) || 100,
   deliveryFee: Number(process.env.NEXT_PUBLIC_DELIVERY_FEE) || 8,
 };
+
+/** Apply settings published from the Control Center on top of the env defaults. */
+export function applySettings(next: Partial<typeof STORE>) {
+  if (next.currency) STORE.currency = next.currency;
+  if (typeof next.freeDeliveryOver === "number" && next.freeDeliveryOver >= 0) STORE.freeDeliveryOver = next.freeDeliveryOver;
+  if (typeof next.deliveryFee === "number" && next.deliveryFee >= 0) STORE.deliveryFee = next.deliveryFee;
+}

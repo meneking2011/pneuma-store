@@ -2,12 +2,8 @@ import type { Metadata, Viewport } from "next";
 import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import "./store.css";
-import SiteBackdrop from "@/components/backdrop/SiteBackdrop";
 import StoreProvider from "@/components/store/StoreProvider";
-import SiteHeader from "@/components/store/SiteHeader";
-import CartDrawer from "@/components/store/CartDrawer";
-import DemoNotice from "@/components/store/DemoNotice";
-import Footer from "@/components/store/Footer";
+import StoreChrome from "@/components/store/StoreChrome";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -24,12 +20,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className={`${jakarta.variable} ${inter.variable}`}>
         <StoreProvider>
-          <SiteBackdrop />
-          <SiteHeader />
-          {children}
-          <Footer />
-          <CartDrawer />
-          <DemoNotice />
+          <StoreChrome>{children}</StoreChrome>
         </StoreProvider>
       </body>
     </html>

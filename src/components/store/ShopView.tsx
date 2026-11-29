@@ -6,13 +6,13 @@ import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
 import ProductCard from "./ProductCard";
 import { formatMoney } from "../../lib/catalog/helpers";
-import { COLLECTION_LABEL, type CollectionKey, type Product } from "../../lib/catalog/types";
+import { categoryName, type CollectionKey, type Product } from "../../lib/catalog/types";
 
 type Sort = "featured" | "low" | "high";
 
 /** Perspective carousel: the selected card is large and lit, the rest recede behind it. */
 function Showcase({ items }: { items: Product[] }) {
-  const { addToCart, openDrawer } = useStore();
+  const { addToCart, openDrawer, categories } = useStore();
   const [sel, setSel] = useState(0);
   const startX = useRef<number | null>(null);
 
@@ -53,7 +53,7 @@ function Showcase({ items }: { items: Product[] }) {
               aria-label={`${p.title}${off === 0 ? " (selected)" : ""}`}
               tabIndex={Math.abs(off) > 3 ? -1 : 0}
             >
-              <span className={`tc-badge tc-${p.collection}`}>{COLLECTION_LABEL[p.collection]}</span>
+              <span className={`tc-badge tc-${p.collection}`}>{categoryName(categories, p.collection)}</span>
               {p.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img className="sc-art" src={p.imageUrl} alt="" />
@@ -102,7 +102,7 @@ function Showcase({ items }: { items: Product[] }) {
 }
 
 export default function ShopView({ forced }: { forced?: CollectionKey }) {
-  const { products, loading } = useStore();
+  const { products, loading, categories } = useStore();
   const [collection, setCollection] = useState<CollectionKey | "all">(forced ?? "all");
   const [sort, setSort] = useState<Sort>("featured");
 
@@ -116,8 +116,8 @@ export default function ShopView({ forced }: { forced?: CollectionKey }) {
   return (
     <main className="inner">
       <header className="inner-head">
-        <p className="eyebrow">{forced ? COLLECTION_LABEL[forced] : "Shop"}</p>
-        <h1>{forced ? COLLECTION_LABEL[forced] : <>Reimagine <span>your comfort</span></>}</h1>
+        <p className="eyebrow">{forced ? categoryName(categories, forced) : "Shop"}</p>
+        <h1>{forced ? categoryName(categories, forced) : <>Reimagine <span>your comfort</span></>}</h1>
         <p className="lead">
           {items.length} {items.length === 1 ? "product" : "products"}
         </p>
@@ -126,8 +126,9 @@ export default function ShopView({ forced }: { forced?: CollectionKey }) {
       <div className="filters glass">
         <div className="chips" role="group" aria-label="Collection">
           <button type="button" aria-pressed={collection === "all"} onClick={() => setCollection("all")}>All</button>
-          <button type="button" aria-pressed={collection === "sleep-recovery"} onClick={() => setCollection("sleep-recovery")}>Sleep &amp; Recovery</button>
-          <button type="button" aria-pressed={collection === "solar"} onClick={() => setCollection("solar")}>Solar &amp; Power</button>
+          {categories.map((c) => (
+            <button type="button" key={c.slug} aria-pressed={collection === c.slug} onClick={() => setCollection(c.slug)}>{c.name}</button>
+          ))}
         </div>
         <label className="sort">
           <span>Sort</span>

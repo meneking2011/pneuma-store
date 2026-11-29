@@ -8,13 +8,13 @@ import { useCapabilities } from "@/components/store/useCapabilities";
 import AlphaVideo from "@/components/store/AlphaVideo";
 import ProductArt from "@/components/store/ProductArt";
 import { formatMoney } from "@/lib/catalog/helpers";
-import { COLLECTION_LABEL } from "@/lib/catalog/types";
+import { categoryName } from "@/lib/catalog/types";
 
 export default function ProductPage() {
   const params = useParams<{ slug: string }>();
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
   const router = useRouter();
-  const { products, loading, addToCart, openDrawer } = useStore();
+  const { products, loading, addToCart, openDrawer, categories } = useStore();
   const caps = useCapabilities();
   const product = products.find((p) => p.slug === slug);
 
@@ -48,15 +48,17 @@ export default function ProductPage() {
   return (
     <main className="inner pdp">
       <nav className="crumbs" aria-label="Breadcrumb">
-        <Link href="/shop">Shop</Link> <span>/</span> {COLLECTION_LABEL[product.collection]} <span>/</span> {product.title}
+        <Link href="/shop">Shop</Link> <span>/</span> {categoryName(categories, product.collection)} <span>/</span> {product.title}
       </nav>
 
       <div className="pdp-grid">
         <section className="pdp-viewer" aria-label="Product">
           <div className="pdp-canvas">
-            {product.video ? (
+            {product.video || product.videoUrl ? (
               <AlphaVideo
-                src={product.video}
+                src={product.video ?? ""}
+                url={product.videoUrl}
+                mode={product.videoMode}
                 poster={product.imageUrl}
                 aspect={product.videoAspect ?? 1}
                 still={still}
@@ -72,7 +74,7 @@ export default function ProductPage() {
         </section>
 
         <section className="pdp-info glass">
-          <p className="eyebrow">{COLLECTION_LABEL[product.collection]}</p>
+          <p className="eyebrow">{categoryName(categories, product.collection)}</p>
           <h1>{product.title}</h1>
           <p className="lead">{product.tagline}</p>
           <p className="pdp-price">{formatMoney(product.price)}</p>

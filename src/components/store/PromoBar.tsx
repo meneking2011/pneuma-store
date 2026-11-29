@@ -1,0 +1,60 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+import { useStore } from "./StoreProvider";
+import { formatCountdown, remainingMs, type Promo } from "../../lib/catalog/live";
+
+/** Slim top banner: rotates through active promos and shows a live countdown (which can loop). */
+export default function PromoBar() {
+  const { promos } = useStore();
+  const [now, setNow] = useState(() => Date.now());
+  const [index, setIndex] = useState(0);
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const visible = useMemo(
+    () =>
+      promos.filter((p) => {
+        if (!p.active || !p.message.trim()) return false;
+        const left = remainingMs(p, now);
+        return left === null || left > 0;
+      }),
+    [promos, now],
+  );
+
+  useEffect(() => {
+    if (visible.length < 2) return;
+    const t = setInterval(() => setIndex((i) => i + 1), 6000);
+    return () => clearInterval(t);
+  }, [visible.length]);
+
+  const has = visible.length > 0;
+  useEffect(() => {
+    document.body.classList.toggle("has-promo", has);
+    return () => document.body.classList.remove("has-promo");
+  }, [has]);
+
+  if (!has) return null;
+  const promo: Promo = visible[index % visible.length];
+  const left = remainingMs(promo, now);
+  const body = (
+    <>
+      <span>{promo.message}</span>
+      {left !== null ? <b className="promo-count" aria-label="Time left">{formatCountdown(left)}</b> : null}
+    </>
+  );
+
+  return (
+    <div className="promo-bar" role="status">
+      {promo.link ? (
+        <Link href={promo.link} className="promo-inner">{body}</Link>
+      ) : (
+        <div className="promo-inner">{body}</div>
+      )}
+    </div>
+  );
+}

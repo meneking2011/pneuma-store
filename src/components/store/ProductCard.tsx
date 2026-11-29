@@ -5,11 +5,11 @@ import { useRef, type PointerEvent } from "react";
 import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
 import { formatMoney } from "../../lib/catalog/helpers";
-import { COLLECTION_LABEL, type Product } from "../../lib/catalog/types";
+import { categoryName, type Product } from "../../lib/catalog/types";
 
 /** A glass card that tilts toward the pointer (or finger) and floats its artwork above the surface. */
 export default function ProductCard({ product }: { product: Product }) {
-  const { addToCart, openDrawer } = useStore();
+  const { addToCart, openDrawer, categories } = useStore();
   const ref = useRef<HTMLElement>(null);
 
   const onMove = (e: PointerEvent<HTMLElement>) => {
@@ -34,7 +34,7 @@ export default function ProductCard({ product }: { product: Product }) {
     <article ref={ref} className="tc" onPointerMove={onMove} onPointerLeave={reset} onPointerCancel={reset}>
       <div className="tc-bg" aria-hidden="true" />
       <Link href={`/product/${product.slug}`} className="tc-hit" aria-label={`${product.title}, view product`} />
-      <span className={`tc-badge tc-${product.collection}`}>{COLLECTION_LABEL[product.collection]}</span>
+      <span className={`tc-badge tc-${product.collection}`}>{categoryName(categories, product.collection)}</span>
       <div className="tc-art">
         {product.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element

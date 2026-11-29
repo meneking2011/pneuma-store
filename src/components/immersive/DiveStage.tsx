@@ -5,12 +5,9 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { dive, smoothstep } from "./diveState";
-import {
-  subscribeToPublishedReviews,
-  subscribeToSiteHome,
-  type Review,
-  type SiteHome,
-} from "../../lib/firebase/siteContent";
+import { subscribeToSiteHome, type SiteHome } from "../../lib/firebase/siteContent";
+import { DEMO_REVIEWS, type Review } from "../../lib/catalog/live";
+import { useStore } from "../store/StoreProvider";
 import "./dive.css";
 
 // Three.js only loads when the section is near the viewport.
@@ -76,13 +73,6 @@ function Fallback({ poster }: { poster?: string }) {
 }
 
 function ReviewCards({ reviews }: { reviews: Review[] }) {
-  if (reviews.length === 0) {
-    return (
-      <p className="dive-empty">
-        Real customer stories will appear here once they are published. No sample reviews are shown.
-      </p>
-    );
-  }
   return (
     <div className="dive-reviews">
       {reviews.slice(0, 3).map((r) => {
@@ -115,7 +105,8 @@ export default function DiveStage() {
   const [near, setNear] = useState(false);
   const [active, setActive] = useState(false);
   const [home, setHome] = useState<SiteHome | null>(null);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const { reviews: liveReviews } = useStore();
+  const reviews = liveReviews.length > 0 ? liveReviews : DEMO_REVIEWS;
 
   // Capability checks and live Firestore content.
   useEffect(() => {
@@ -127,10 +118,8 @@ export default function DiveStage() {
       setWebgl(false);
     }
     const stopHome = subscribeToSiteHome(setHome);
-    const stopReviews = subscribeToPublishedReviews(setReviews);
     return () => {
       stopHome?.();
-      stopReviews?.();
     };
   }, []);
 
@@ -253,7 +242,6 @@ export default function DiveStage() {
           ))}
         </div>
 
-        <p className="dive-note">Illustrative model. Real product models load from the live catalogue.</p>
       </div>
     </section>
   );

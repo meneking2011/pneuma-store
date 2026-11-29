@@ -5,22 +5,20 @@ import { useState, type FormEvent } from "react";
 import { useStore } from "@/components/store/StoreProvider";
 import { deliveryFor, formatMoney } from "@/lib/catalog/helpers";
 
-type Method = "card" | "stripe" | "paystack" | "paypal";
-const METHODS: { id: Method; label: string; hint: string }[] = [
-  { id: "card", label: "Credit / debit card", hint: "Pick your card network, then enter the card on the secure form." },
-  { id: "stripe", label: "Stripe", hint: "Pay with Stripe, including wallets such as Apple Pay and Google Pay." },
-  { id: "paystack", label: "Paystack", hint: "Pay with Paystack: card, bank or transfer." },
-  { id: "paypal", label: "PayPal", hint: "Pay from your PayPal balance or linked account." },
-];
-const NETWORKS = ["Visa", "Mastercard", "Verve", "American Express", "Other"];
-
 // Optional: your server endpoint that creates the payment session and returns { url }.
 const ENDPOINT = process.env.NEXT_PUBLIC_CHECKOUT_ENDPOINT || "";
 
 export default function CheckoutPage() {
-  const { lines, products, count } = useStore();
-  const [method, setMethod] = useState<Method>("card");
-  const [network, setNetwork] = useState("Visa");
+  const { lines, products, count, payments } = useStore();
+  const methods = [
+    ...payments.methods.filter((m) => m.enabled).map((m) => ({ id: m.id as string, label: m.label, hint: m.instructions })),
+    ...(payments.bank.enabled ? [{ id: "bank", label: "Bank transfer", hint: "Pay by sending a transfer from your bank." }] : []),
+  ];
+  const NETWORKS = payments.cardNetworks;
+  const [chosen, setMethod] = useState<string>("");
+  const method = methods.some((m) => m.id === chosen) ? chosen : (methods[0]?.id ?? "");
+  const [pickedNetwork, setNetwork] = useState("");
+  const network = NETWORKS.includes(pickedNetwork) ? pickedNetwork : (NETWORKS[0] ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -108,7 +106,7 @@ export default function CheckoutPage() {
           <fieldset className="glass co-box">
             <legend>Payment</legend>
             <div className="pay-methods" role="radiogroup" aria-label="Payment method">
-              {METHODS.map((m) => (
+              {methods.map((m) => (
                 <label key={m.id} className="pay-method" data-on={method === m.id}>
                   <input type="radio" name="method" checked={method === m.id} onChange={() => setMethod(m.id)} />
                   <span>
@@ -118,7 +116,7 @@ export default function CheckoutPage() {
                 </label>
               ))}
             </div>
-            {method === "card" ? (
+            {method === "card" && NETWORKS.length > 0 ? (
               <div className="pay-networks" role="radiogroup" aria-label="Card network">
                 {NETWORKS.map((n) => (
                   <button type="button" key={n} role="radio" aria-checked={network === n} data-on={network === n} onClick={() => setNetwork(n)}>
@@ -127,6 +125,20 @@ export default function CheckoutPage() {
                 ))}
               </div>
             ) : null}
+            {method === "bank" ? (
+              <div className="co-bank">
+                <b>Send your transfer to</b>
+                <dl>
+                  {payments.bank.bankName ? <div><dt>Bank</dt><dd>{payments.bank.bankName}</dd></div> : null}
+                  {payments.bank.accountName ? <div><dt>Account name</dt><dd>{payments.bank.accountName}</dd></div> : null}
+                  {payments.bank.accountNumber ? <div><dt>Account number</dt><dd>{payments.bank.accountNumber}</dd></div> : null}
+                  {payments.bank.routingOrSort ? <div><dt>Routing / sort code</dt><dd>{payments.bank.routingOrSort}</dd></div> : null}
+                  {payments.bank.swiftOrIban ? <div><dt>SWIFT / IBAN</dt><dd>{payments.bank.swiftOrIban}</dd></div> : null}
+                </dl>
+                <p>{payments.bank.instructions}</p>
+              </div>
+            ) : null}
+            {methods.length === 0 ? <p className="inner-note">No payment methods are switched on yet.</p> : null}
             <p className="inner-note">
               Card and account details are entered on your payment provider&apos;s secure page, never on this site.
             </p>

@@ -16,18 +16,30 @@ import { useEffect, useRef, useState } from "react";
 const REFLECT = 1.4; // canvas height = product height * REFLECT (the extra part is the reflection)
 
 const VERT = `attribute vec2 p; varying vec2 v; void main(){ v = vec2(p.x*0.5+0.5, 0.5-p.y*0.5); gl_Position = vec4(p,0.,1.); }`;
-const FRAG = `precision mediump float; varying vec2 v; uniform sampler2D t; uniform float k;
+const FRAG = `precision mediump float; varying vec2 v; uniform sampler2D t; uniform float k; uniform float key;
 void main(){
   float P = 1.0 / k; float tv = v.y / P; float f = 1.0;
   if (v.y > P) { tv = (2.0 * P - v.y) / P; float d = (v.y - P) / P; f = 0.32 * (1.0 - d) * (1.0 - d); if (tv < 0.0) { gl_FragColor = vec4(0.0); return; } }
-  vec3 c = texture2D(t, vec2(v.x * 0.5, tv)).rgb;
-  float a = texture2D(t, vec2(0.5 + v.x * 0.5, tv)).r;
+  vec3 c; float a;
+  if (key > 0.5) {
+    c = texture2D(t, vec2(v.x, tv)).rgb;
+    vec3 bg = (texture2D(t, vec2(0.02, 0.02)).rgb + texture2D(t, vec2(0.98, 0.02)).rgb + texture2D(t, vec2(0.02, 0.98)).rgb + texture2D(t, vec2(0.98, 0.98)).rgb) * 0.25;
+    a = smoothstep(0.10, 0.26, distance(c, bg));
+    c *= a;
+  } else {
+    c = texture2D(t, vec2(v.x * 0.5, tv)).rgb;
+    a = texture2D(t, vec2(0.5 + v.x * 0.5, tv)).r;
+  }
   gl_FragColor = vec4(c * f, a * f);
 }`;
 
 type Props = {
   /** Path without extension, e.g. "/media/products/neck-pillow" (loads .mp4 and .webm). */
   src: string;
+  /** A full video URL (an uploaded clip). Wins over `src`. */
+  url?: string;
+  /** "matte" = colour|matte side by side (default). "key" = plain clip, background removed automatically. */
+  mode?: "matte" | "key";
   /** Transparent poster shown first, and as the fallback. */
   poster?: string;
   /** Width / height of the product itself (not the side-by-side video). */
@@ -41,7 +53,7 @@ type Props = {
   className?: string;
 };
 
-export default function AlphaVideo({ src, poster, aspect = 1, startAt = 0, reflection = true, still = false, className }: Props) {
+export default function AlphaVideo({ src, url, mode = "matte", poster, aspect = 1, startAt = 0, reflection = true, still = false, className }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [failed, setFailed] = useState(false);
   const [ready, setReady] = useState(false);
@@ -80,6 +92,7 @@ export default function AlphaVideo({ src, poster, aspect = 1, startAt = 0, refle
     gl.enableVertexAttribArray(loc);
     gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     gl.uniform1f(gl.getUniformLocation(prog, "k"), k);
+    gl.uniform1f(gl.getUniformLocation(prog, "key"), mode === "key" ? 1 : 0);
 
     const tex = gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -96,11 +109,15 @@ export default function AlphaVideo({ src, poster, aspect = 1, startAt = 0, refle
     video.crossOrigin = "anonymous";
     video.setAttribute("muted", "");
     video.setAttribute("playsinline", "");
-    for (const [ext, type] of [["mp4", "video/mp4"], ["webm", "video/webm"]] as const) {
-      const s = document.createElement("source");
-      s.src = `${src}.${ext}`;
-      s.type = type;
-      video.appendChild(s);
+    if (url) {
+      video.src = url;
+    } else {
+      for (const [ext, type] of [["mp4", "video/mp4"], ["webm", "video/webm"]] as const) {
+        const s = document.createElement("source");
+        s.src = `${src}.${ext}`;
+        s.type = type;
+        video.appendChild(s);
+      }
     }
 
     let visible = true;
@@ -116,7 +133,7 @@ export default function AlphaVideo({ src, poster, aspect = 1, startAt = 0, refle
           // Size the canvas backing store once, from the product's real pixel height.
           const h = Math.min(video.videoHeight * k, 1400);
           canvas.height = Math.round(h);
-          canvas.width = Math.round((video.videoWidth / 2 / video.videoHeight) * (h / k));
+          canvas.width = Math.round(((mode === "key" ? video.videoWidth : video.videoWidth / 2) / video.videoHeight) * (h / k));
           gl.viewport(0, 0, canvas.width, canvas.height);
           sized = true;
         }
@@ -173,7 +190,7 @@ export default function AlphaVideo({ src, poster, aspect = 1, startAt = 0, refle
       gl.deleteBuffer(buf);
       gl.deleteProgram(prog);
     };
-  }, [src, k, startAt, still]);
+  }, [src, url, mode, k, startAt, still]);
 
   const useStill = still || failed;
 

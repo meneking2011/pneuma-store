@@ -2,14 +2,21 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { subscribeToPublishedProducts } from "../../lib/firebase/products";
+import { subscribeToLive } from "../../lib/firebase/siteContent";
 import { DEMO_PRODUCTS } from "../../lib/catalog/demo";
 import { toProduct } from "../../lib/catalog/map";
-import type { Product } from "../../lib/catalog/types";
+import { DEFAULT_CATEGORIES, type Category, type Product } from "../../lib/catalog/types";
+import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type Promo, type Review } from "../../lib/catalog/live";
+import { applySettings } from "../../lib/catalog/settings";
 
 export type CartLine = { productId: string; variant: string; qty: number };
 
 type StoreContext = {
   products: Product[];
+  categories: Category[];
+  promos: Promo[];
+  payments: PaymentsConfig;
+  reviews: Review[];
   loading: boolean;
   /** True while Firestore has no published products and the demo catalogue is showing. */
   isDemo: boolean;
@@ -42,6 +49,13 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [live, setLive] = useState<Product[] | null>(null);
+  const [published, setPublished] = useState<{ categories: Category[]; promos: Promo[]; payments: PaymentsConfig; reviews: Review[] }>({
+    categories: DEFAULT_CATEGORIES,
+    promos: [],
+    payments: DEFAULT_PAYMENTS,
+    reviews: [],
+  });
+  const [, bump] = useState(0);
 
   // Restore the cart (per-visitor convenience only).
   useEffect(() => {
@@ -75,6 +89,22 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     return () => stop?.();
   }, []);
 
+  // Content published from the Control Center (categories, promos, payments, settings, reviews).
+  useEffect(() => {
+    const stop = subscribeToLive((doc) => {
+      if (!doc) return;
+      if (doc.settings) applySettings({ ...DEFAULT_SETTINGS, ...doc.settings });
+      setPublished({
+        categories: doc.categories && doc.categories.length > 0 ? doc.categories : DEFAULT_CATEGORIES,
+        promos: doc.promos ?? [],
+        payments: doc.payments ? { ...DEFAULT_PAYMENTS, ...doc.payments } : DEFAULT_PAYMENTS,
+        reviews: doc.reviews ?? [],
+      });
+      bump((n) => n + 1);
+    });
+    return () => stop?.();
+  }, []);
+
   const addToCart = useCallback((productId: string, variant: string, qty = 1) => {
     setLines((current) => {
       const i = current.findIndex((l) => l.productId === productId && l.variant === variant);
@@ -101,6 +131,10 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     const products = live === null ? [] : live.length > 0 ? live : DEMO_PRODUCTS;
     return {
       products,
+      categories: published.categories,
+      promos: published.promos,
+      payments: published.payments,
+      reviews: published.reviews,
       loading: live === null,
       isDemo: live !== null && live.length === 0,
       lines,
@@ -113,7 +147,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
     };
-  }, [live, lines, drawerOpen, clearCart, addToCart, setQty, removeLine]);
+  }, [live, published, lines, drawerOpen, clearCart, addToCart, setQty, removeLine]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
