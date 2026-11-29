@@ -11,8 +11,8 @@ Last updated: 2026-11-29 (second session) by Claude.
 - **What it is:** Pneuma, a premium, cinematic, 3D-feeling **global dropshipping store**. Two product ranges: **Sleep, Back & Neck Recovery** and **Solar & Power**. One catalogue, sold worldwide. No country-specific anything.
 - **Owner:** a non-developer founder (timezone Africa/Lagos). Wants an award-level immersive website, built with **free tools only**, and wants plain-language explanations.
 - **Repo:** https://github.com/meneking2011/pneuma-store (branch `main` is the live branch).
-- **Hosting:** Vercel builds `main` automatically. Live demo (first build succeeded): https://pneuma-store-delta.vercel.app . The project is moving to a different Vercel account (section 11). `firebase.json` also has a Firebase Hosting block (`source: "."`); the founder's other account already serves a `.web.app` site that way.
-- **State of the code:** the storefront built and deployed on Vercel (first build). The **Control Center** (admin) was added afterwards and has **not been built or run yet** (only syntax-parsed). First job: push, read the Vercel build log, fix errors (section 9).
+- **Hosting:** Vercel builds `main` automatically. The latest production deployment for commit `d0a4b60` is Ready at https://pneuma-store-delta.vercel.app. Deployment URLs are protected by Vercel Authentication. `firebase.json` also has a Firebase Hosting block (`source: "."`).
+- **State of the code:** uploaded archive applied; `pnpm run typecheck` and `pnpm run build` pass locally, and the production build for `d0a4b60` completed successfully on Vercel. The Control Center is included but still needs Firebase setup.
 - **Not built yet:** payment server, order creation at checkout, product import (CSV/supplier), a polished sign-in page, Firebase project hookup in this repo's env vars.
 - **Golden rules:** no API keys in code or GitHub; never collect raw card numbers on our site; every 3D/motion feature needs a fallback; mobile and desktop layouts differ but feel like the same product.
 
@@ -134,7 +134,7 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 | Firebase | Code written; no real Firebase project connected; env vars not set. |
 | Payments | UI only. No server code. |
 | Control Center (admin) | Included in archive; local production build passes. Needs Firebase setup. Import and polished sign-in not built. |
-| GitHub | Changes are being prepared for the explicitly requested `main` update. |
+| GitHub | Archive and status update pushed to `main` at `d0a4b60`. |
 
 
 ## 8b. Control Center (admin) — how it works
@@ -206,7 +206,7 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 
 ## 14. Change log
 
-- 2026-11-29 (v0): Re-applied the supplied archive, kept `src/app/globals.css`, confirmed the requested legacy folders were absent, and verified `pnpm run typecheck` and `pnpm run build`. Browser verification was limited because the sandbox could not create a WebGL context. Preparing the requested `main` publish.
+- 2026-11-29 (v0): Re-applied the supplied archive, kept `src/app/globals.css`, confirmed the requested legacy folders were absent, and verified `pnpm run typecheck` and `pnpm run build`. The production build for commit `d0a4b60` is Ready at https://pneuma-store-delta.vercel.app. Browser verification was limited because the sandbox could not create a WebGL context.
 - 2026-11-29 (Claude, session 2): Control Center added (`/control-center`), dynamic categories, uploaded image/video products (plain-background keying), promo/countdown banner with loop, visitor analytics (`/api/track`), demo reviews in the immersive section, hero Add to cart button made larger (46px tall, 14px text), all demo labels removed from the storefront, checkout reads published payment methods (incl. bank transfer), new `firestore.rules` and `storage.rules` (admins collection). Unbuilt.
 - 2026-11-29 (Claude): global-store rewrite, video hero, `AlphaVideo`, new pages, checkout UI, new `store.css`, media added, MASTER.md rewritten, `tools/cutout.py` added. Unbuilt.
 - 2026-11-27 (Claude): scroll-dive, Lenis, rules, reviews.
