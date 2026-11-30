@@ -1,1 +1,28 @@
-{"firestore":{"rules":"firestore.rules"},"storage":{"rules":"storage.rules"},"hosting":{"source":".","ignore":["firebase.json","**/.*","**/node_modules/**"]}}
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "hosting": {
+    "public": "public",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "redirects": [
+      {
+        "source": "/",
+        "destination": "https://pneuma-store-delta.vercel.app",
+        "type": 302
+      },
+      {
+        "source": "/:path*",
+        "destination": "https://pneuma-store-delta.vercel.app/:path",
+        "type": 302
+      }
+    ]
+  }
+}
