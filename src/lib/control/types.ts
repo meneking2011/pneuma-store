@@ -21,9 +21,30 @@ export type Privates = {
 
 export type OrderStatus = "pending" | "paid" | "fulfilled" | "cancelled";
 
+export type TrackingStage = "placed" | "processing" | "shipped" | "out_for_delivery" | "delivered";
+export const TRACKING_STAGES: { id: TrackingStage; label: string }[] = [
+  { id: "placed", label: "Order placed" },
+  { id: "processing", label: "Preparing your order" },
+  { id: "shipped", label: "Shipped" },
+  { id: "out_for_delivery", label: "Out for delivery" },
+  { id: "delivered", label: "Delivered" },
+];
+
+export type OrderItem = { productId: string; title: string; imageUrl?: string; qty: number; price: number; variant?: string };
+export type OrderCustomer = { name?: string; email?: string; phone?: string; address?: string; city?: string; region?: string; postcode?: string; country?: string };
+
 export type AdminOrder = {
   id: string;
+  userId?: string | null;
+  items?: OrderItem[];
+  customer?: OrderCustomer;
+  currency?: string;
+  trackingStage?: TrackingStage;
+  trackingNumber?: string;
+  trackingUrl?: string;
+  history?: { at: number; label: string }[];
   number: string;
+  trackingId?: string;
   createdAt: number;
   customerName: string;
   email: string;

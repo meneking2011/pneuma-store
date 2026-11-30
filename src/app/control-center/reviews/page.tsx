@@ -15,7 +15,7 @@ export default function ReviewsPage() {
         <h1>Reviews</h1>
         <button className="cc-btn cc-primary" onClick={() => edit((d) => ({ ...d, reviews: [...d.reviews, { id: newId("r"), name: "", rating: 5, body: "" }] }))}>+ Add review</button>
       </div>
-      <p className="cc-muted">These appear in the “Inside the reviews” part of the home page. Until you publish some, the store shows clearly marked demo reviews. Only add real customer words.</p>
+      <p className="cc-muted">These appear in the “Inside the reviews” part of the home page. Only add real customer words.</p>
       <div className="cc-list">
         {draft.reviews.map((r) => (
           <div className="cc-item" key={r.id}>
@@ -27,7 +27,7 @@ export default function ReviewsPage() {
             <div><button className="cc-btn cc-small cc-danger" onClick={() => edit((d) => ({ ...d, reviews: d.reviews.filter((x) => x.id !== r.id) }))}>Delete</button></div>
           </div>
         ))}
-        {draft.reviews.length === 0 ? <div className="cc-card cc-muted">No reviews yet. The store is showing demo reviews.</div> : null}
+        {draft.reviews.length === 0 ? <div className="cc-card cc-muted">No reviews yet.</div> : null}
       </div>
     </>
   );

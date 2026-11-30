@@ -59,7 +59,7 @@ function chapterOpacity(p: number, [a, b]: [number, number], first: boolean, las
 function Fallback({ poster }: { poster?: string }) {
   if (poster) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className="dive-poster" src={poster} alt="Pneuma product with its inner layers shown" loading="lazy" />;
+    return <img className="dive-poster" src={poster} alt="Pneumora product with its inner layers shown" loading="lazy" />;
   }
   return (
     <div className="dive-orb" aria-hidden="true">
@@ -193,7 +193,7 @@ export default function DiveStage() {
   const labels = home?.layerLabels && home.layerLabels.length === 4 ? home.layerLabels : DEFAULT_LABELS;
 
   return (
-    <section ref={sectionRef} className={`dive${reduced ? " is-static" : ""}`} aria-label="Dive inside a Pneuma product">
+    <section ref={sectionRef} className={`dive${reduced ? " is-static" : ""}`} aria-label="Dive inside a Pneumora product">
       <div className="dive-sticky">
         <div ref={farRef} className="dive-layer dive-far" aria-hidden="true" />
         <div ref={midRef} className="dive-layer dive-mid" aria-hidden="true" />

@@ -8,6 +8,7 @@ import Footer from "./Footer";
 import CartDrawer from "./CartDrawer";
 import PromoBar from "./PromoBar";
 import AnalyticsTracker from "./AnalyticsTracker";
+import AuthModal from "./AuthModal";
 
 /** Storefront frame. The Control Center (/control-center) gets none of it. */
 export default function StoreChrome({ children }: { children: ReactNode }) {
@@ -21,6 +22,7 @@ export default function StoreChrome({ children }: { children: ReactNode }) {
       {children}
       <Footer />
       <CartDrawer />
+      <AuthModal />
       <AnalyticsTracker />
     </>
   );

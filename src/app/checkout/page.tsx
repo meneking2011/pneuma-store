@@ -3,13 +3,18 @@
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import { useStore } from "@/components/store/StoreProvider";
-import { deliveryFor, formatMoney } from "@/lib/catalog/helpers";
+import { useCustomer } from "@/components/store/CustomerProvider";
+import { auth } from "@/lib/firebase/client";
+import { useCurrency, formatBase } from "@/lib/currency/store";
+import { STORE } from "@/lib/catalog/settings";
+import { deliveryCost } from "@/lib/catalog/delivery";
 
-// Optional: your server endpoint that creates the payment session and returns { url }.
-const ENDPOINT = process.env.NEXT_PUBLIC_CHECKOUT_ENDPOINT || "";
 
 export default function CheckoutPage() {
   const { lines, products, count, payments } = useStore();
+  const { format: formatMoney } = useCurrency();
+  const { converted } = useCurrency();
+  const customerAccount = useCustomer();
   const methods = [
     ...payments.methods.filter((m) => m.enabled).map((m) => ({ id: m.id as string, label: m.label, hint: m.instructions })),
     ...(payments.bank.enabled ? [{ id: "bank", label: "Bank transfer", hint: "Pay by sending a transfer from your bank." }] : []),
@@ -27,7 +32,19 @@ export default function CheckoutPage() {
     return product ? [{ line, product }] : [];
   });
   const subtotal = rows.reduce((s, r) => s + r.product.price * r.line.qty, 0);
-  const delivery = deliveryFor(subtotal);
+  const delivery = deliveryCost(STORE.freeDelivery, STORE.deliveryFee, rows.map((r) => ({ productId: r.product.id, qty: r.line.qty, price: r.product.price })));
+
+  if (count > 0 && customerAccount.ready && !customerAccount.user && !customerAccount.guest) {
+    return (
+      <main className="inner">
+        <div className="empty glass">
+          <h3>Sign in or continue as a guest</h3>
+          <p>Create an account to track your order, or check out as a guest.</p>
+          <button className="btn-glass btn-strong" onClick={() => customerAccount.openAuth("/checkout")}>Continue</button>
+        </div>
+      </main>
+    );
+  }
 
   if (count === 0) {
     return (
@@ -47,25 +64,23 @@ export default function CheckoutPage() {
     const customer = Object.fromEntries(
       ["name", "email", "phone", "address", "city", "region", "postcode", "country"].map((k) => [k, String(form.get(k) ?? "")]),
     );
-    if (!ENDPOINT) {
-      setMessage("Payments are not connected yet. Add your payment provider keys on the server and set NEXT_PUBLIC_CHECKOUT_ENDPOINT.");
-      return;
-    }
     setBusy(true);
     setMessage("");
     try {
       // Only ids, options and quantities leave the browser. The server must price the order itself.
-      const res = await fetch(ENDPOINT, {
+      const idToken = auth?.currentUser ? await auth.currentUser.getIdToken() : undefined;
+      const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           method,
           network: method === "card" ? network : undefined,
           customer,
+          idToken,
           items: rows.map((r) => ({ productId: r.line.productId, variant: r.line.variant, qty: r.line.qty })),
         }),
       });
-      const data: { url?: string; error?: string } = await res.json();
+      const data: { url?: string; error?: string } = await res.json().catch(() => ({}));
       if (!res.ok || !data.url) throw new Error(data.error || "Could not start payment");
       window.location.assign(data.url);
     } catch (err) {
@@ -85,8 +100,8 @@ export default function CheckoutPage() {
         <div className="co-main">
           <fieldset className="glass co-box">
             <legend>Contact</legend>
-            <label>Full name<input name="name" required autoComplete="name" /></label>
-            <label>Email<input name="email" type="email" required autoComplete="email" /></label>
+            <label>Full name<input name="name" required autoComplete="name" defaultValue={customerAccount.name} /></label>
+            <label>Email<input name="email" type="email" required autoComplete="email" defaultValue={customerAccount.user?.email ?? ""} /></label>
             <label>Phone<input name="phone" type="tel" autoComplete="tel" /></label>
           </fieldset>
 
@@ -156,6 +171,7 @@ export default function CheckoutPage() {
           <div className="co-line"><span>Subtotal</span><b>{formatMoney(subtotal)}</b></div>
           <div className="co-line"><span>Delivery</span><b>{delivery === 0 ? "Free" : formatMoney(delivery)}</b></div>
           <div className="co-line co-total"><span>Total</span><b>{formatMoney(subtotal + delivery)}</b></div>
+          {converted ? <p className="co-note">Prices are shown in your chosen currency for reference. You are charged {formatBase(subtotal + delivery)} (the store currency, {STORE.currency}); your bank converts it.</p> : null}
           <button type="submit" className="btn-glass btn-strong btn-wide" disabled={busy}>
             {busy ? "Starting payment…" : `Pay ${formatMoney(subtotal + delivery)}`}
           </button>

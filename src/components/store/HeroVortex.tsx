@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "./StoreProvider";
 import { useCapabilities } from "./useCapabilities";
 import AlphaVideo from "./AlphaVideo";
-import { formatMoney } from "../../lib/catalog/helpers";
+import { useCurrency } from "../../lib/currency/store";
 import { hasHeroMedia } from "../../lib/catalog/types";
 
 /**
@@ -37,6 +37,7 @@ function journey(p: number, mobile: boolean) {
 
 export default function HeroVortex() {
   const { products, addToCart, openDrawer, loading } = useStore();
+  const { format: formatMoney } = useCurrency();
   const caps = useCapabilities();
   const stageRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -127,14 +128,14 @@ export default function HeroVortex() {
   }, [featured, caps.ready, caps.reduced]);
 
   return (
-    <section className="hero-v" aria-label="Pneuma">
+    <section className="hero-v" aria-label="Pneumora">
       <video
         className="hero-v-bg"
         autoPlay
         muted
         loop
         playsInline
-        preload="auto"
+        preload="metadata"
         poster="/media/vortex-poster.jpg"
         aria-hidden="true"
       >
@@ -181,7 +182,7 @@ export default function HeroVortex() {
               <b>{formatMoney(prod.price)}</b>
               <button
                 type="button"
-                className="btn-glass"
+                className="btn-glass hero-add"
                 onClick={() => {
                   addToCart(prod.id, prod.variants[0] ?? "", 1);
                   openDrawer();

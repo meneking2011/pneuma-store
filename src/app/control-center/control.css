@@ -90,3 +90,13 @@ body:has(.cc), body:has(.cc-center) { background: #070d24; }
   .cc-page { padding: 16px 14px; }
   .cc-banner { margin: 12px 14px 0; }
 }
+
+.cc-login-logo { display: flex; justify-content: center; padding: 6px 0 2px; }
+.cc-login h1 { text-align: center; }
+.cc-login > .cc-muted:first-of-type { text-align: center; margin: 0; }
+.cc-google { background: #fff; color: #1f2937; border-color: transparent; }
+.cc-google span { font-weight: 800; color: #4285f4; }
+.cc-linkbtn { all: unset; cursor: pointer; color: #7dd3fc; font-size: 13px; text-align: center; text-decoration: underline; }
+.cc-ok { color: #a7f3d0; margin: 0; font-size: 13px; }
+.cc-brand { display: grid; gap: 4px; }
+.cc-brand small { margin-top: 0; }

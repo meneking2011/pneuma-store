@@ -3,12 +3,16 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useStore } from "./StoreProvider";
+import { useCustomer } from "./CustomerProvider";
 import ProductArt from "./ProductArt";
-import { deliveryFor, formatMoney } from "../../lib/catalog/helpers";
+import { useCurrency } from "../../lib/currency/store";
+import { deliveryCost, isFreeDelivery } from "../../lib/catalog/delivery";
 import { STORE } from "../../lib/catalog/settings";
 
 export default function CartDrawer() {
   const { drawerOpen, closeDrawer, lines, products, setQty, removeLine } = useStore();
+  const customer = useCustomer();
+  const { format: formatMoney } = useCurrency();
 
   useEffect(() => {
     if (!drawerOpen) return;
@@ -25,10 +29,30 @@ export default function CartDrawer() {
   });
 
   const subtotal = rows.reduce((sum, r) => sum + r.product.price * r.line.qty, 0);
-  const delivery = deliveryFor(subtotal);
-  const free = subtotal >= STORE.freeDeliveryOver;
-  const progress = Math.min(1, subtotal / STORE.freeDeliveryOver);
+  const dl = rows.map((r) => ({ productId: r.product.id, qty: r.line.qty, price: r.product.price }));
+  const rule = STORE.freeDelivery;
+  const delivery = deliveryCost(rule, STORE.deliveryFee, dl);
   const itemCount = rows.reduce((n, r) => n + r.line.qty, 0);
+  const free = isFreeDelivery(rule, dl);
+
+  // Free-delivery hint. Only shown when the owner turned a rule on in Control Center → Settings.
+  let hint = "";
+  let progress = 0;
+  if (rule.mode === "all") {
+    hint = "Free delivery on every order";
+    progress = 1;
+  } else if (rule.mode === "item_count") {
+    const left = Math.max(0, rule.count - itemCount);
+    hint = free ? "You have unlocked free delivery" : `Add ${left} more item${left === 1 ? "" : "s"} for free delivery`;
+    progress = Math.min(1, itemCount / rule.count);
+  } else if (rule.mode === "cart_total" && rule.threshold > 0) {
+    hint = free ? "You have unlocked free delivery" : `${formatMoney(rule.threshold - subtotal)} away from free delivery`;
+    progress = Math.min(1, subtotal / rule.threshold);
+  } else if (rule.mode === "product" && rule.productId) {
+    const p = products.find((x) => x.id === rule.productId);
+    hint = free ? "You have unlocked free delivery" : `Free delivery when you add ${p?.title ?? "the featured product"}`;
+    progress = free ? 1 : 0;
+  }
 
   return (
     <div className={`drawer-root${drawerOpen ? " open" : ""}`} aria-hidden={!drawerOpen}>
@@ -39,16 +63,12 @@ export default function CartDrawer() {
           <button type="button" className="icon-btn" onClick={closeDrawer} aria-label="Close bag">✕</button>
         </header>
 
-        <div className="free-bar">
-          <div className="free-track"><span style={{ width: `${progress * 100}%` }} /></div>
-          <p>
-            {rows.length === 0
-              ? `Free delivery on orders over ${formatMoney(STORE.freeDeliveryOver)}`
-              : free
-                ? "You have unlocked free delivery"
-                : `${formatMoney(STORE.freeDeliveryOver - subtotal)} away from free delivery`}
-          </p>
-        </div>
+        {hint ? (
+          <div className="free-bar">
+            <div className="free-track"><span style={{ width: `${progress * 100}%` }} /></div>
+            <p>{hint}</p>
+          </div>
+        ) : null}
 
         <div className="drawer-body">
           {rows.length === 0 ? (
@@ -90,7 +110,7 @@ export default function CartDrawer() {
           {rows.length === 0 ? (
             <button type="button" className="btn-glass btn-wide" disabled>Checkout</button>
           ) : (
-            <Link href="/checkout" className="btn-glass btn-strong btn-wide" onClick={closeDrawer}>Checkout</Link>
+            <button type="button" className="btn-glass btn-strong btn-wide" onClick={() => { closeDrawer(); customer.checkout(); }}>Checkout</button>
           )}
         </footer>
       </aside>

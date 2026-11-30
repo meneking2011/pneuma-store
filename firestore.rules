@@ -2,13 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Admin = a signed-in user who has a document in `admins/{their uid}` (created by hand in the Firebase console),
-    // or who carries the custom claim { admin: true }.
+    // Admin = the ONE owner email AND a document in `admins/{their uid}` (created by hand in the Firebase console).
+    // Two locks: someone who registers the owner's email before the owner does still cannot get in without that document.
+    // If you change the owner email, change it here too (and NEXT_PUBLIC_ADMIN_EMAIL in Vercel).
     function isAdmin() {
-      return request.auth != null && (
-        request.auth.token.admin == true ||
-        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
-      );
+      return request.auth != null
+        && request.auth.token.email == 'pneumoratech@gmail.com'
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid));
     }
 
     // A signed-in user may check whether THEY are an admin. Nobody can write here from the browser.
@@ -45,6 +45,20 @@ service cloud.firestore {
         && request.resource.data.events is list && request.resource.data.events.size() <= 50;
       allow read: if isAdmin();
       allow update, delete: if false;
+    }
+
+    // Shoppers: their own profile and bookmarks. Nobody else can read them.
+    match /users/{uid} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+      match /bookmarks/{productId} {
+        allow read, write: if request.auth != null && request.auth.uid == uid;
+      }
+    }
+
+    // Orders are created and marked paid by the server only. A shopper can read their own orders (for tracking).
+    match /orders/{id} {
+      allow read: if isAdmin() || (request.auth != null && resource.data.userId == request.auth.uid);
+      allow write: if isAdmin();
     }
 
     // Control Center drafts, private data (source URLs, payment secrets), orders, customers, settings: admin only.

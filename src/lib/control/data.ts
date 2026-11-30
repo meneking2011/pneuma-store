@@ -1,38 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { collection, limit, onSnapshot, orderBy, query, updateDoc, doc } from "firebase/firestore";
-import { db } from "../firebase/client";
-import type { Product } from "../catalog/types";
-import type { AdminOrder, OrderStatus } from "./types";
+import { useEffect, useState } from "react";
+import { arrayUnion, collection, limit, onSnapshot, orderBy, query, updateDoc, doc } from "firebase/firestore";
+import { auth, db } from "../firebase/client";
+import { TRACKING_STAGES, type AdminOrder, type OrderStatus, type TrackingStage } from "./types";
 
 /* ---------------- Orders ---------------- */
 
-export function demoOrders(products: Product[]): AdminOrder[] {
-  const names = ["Amara Okafor", "Daniel Kim", "Sofia Martins", "Liam Walker", "Chen Wei", "Ines Duarte"];
-  const methods = ["Stripe", "Visa card", "Paystack", "PayPal", "Bank transfer", "Mastercard"];
-  const statuses: OrderStatus[] = ["paid", "pending", "fulfilled", "paid", "pending", "cancelled"];
-  const list = products.length > 0 ? products : [];
-  return names.map((name, i) => {
-    const p = list[i % Math.max(1, list.length)];
-    return {
-      id: `demo-${i}`,
-      number: `#10${42 + i}`,
-      createdAt: Date.now() - i * 86_400_000 * 0.7,
-      customerName: name,
-      email: `${name.split(" ")[0].toLowerCase()}@example.com`,
-      productId: p?.id ?? "",
-      productTitle: p?.title ?? "Product",
-      imageUrl: p?.imageUrl,
-      amount: p?.price ?? 0,
-      method: methods[i],
-      status: statuses[i],
-    };
-  });
-}
-
-/** Live orders (admin only). `demo` is true when there are none yet and example rows are shown. */
-export function useOrders(products: Product[]) {
+/** Live orders (admin only). */
+export function useOrders() {
   const [orders, setOrders] = useState<AdminOrder[] | null>(null);
 
   useEffect(() => {
@@ -48,42 +24,29 @@ export function useOrders(products: Product[]) {
     );
   }, []);
 
-  const demo = orders !== null && orders.length === 0;
-  const rows = useMemo(() => (orders === null ? [] : demo ? demoOrders(products) : orders), [orders, demo, products]);
-  return { orders: rows, demo, loading: orders === null };
+  return { orders: orders ?? [], loading: orders === null };
+}
+
+/** Owner-only server call. It also sends the customer's "paid" email when the status becomes paid. */
+async function adminCall(body: Record<string, unknown>) {
+  const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Not signed in");
+  const res = await fetch("/api/admin/order-status", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: token, ...body }),
+  });
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || "Request failed");
 }
 
 export async function setOrderStatus(id: string, status: OrderStatus) {
-  if (!db || id.startsWith("demo-")) return;
-  await updateDoc(doc(db, "orders", id), { status });
+  if (!db) return;
+  await adminCall({ orderId: id, status });
 }
 
 /* ---------------- Analytics ---------------- */
 
 export type TrackEvent = { t: number; type: "visit" | "click"; path: string; label: string; ip: string; deviceId: string; country: string };
-
-function demoEvents(): TrackEvent[] {
-  const ips = ["102.89.34.12", "41.58.201.7", "81.2.69.160", "203.0.113.44", "198.51.100.23"];
-  const paths = ["/", "/shop", "/product/neck-pillow", "/product/solar-fan", "/collections/solar", "/checkout"];
-  const labels = ["Explore Collection →", "Add to cart", "Shop", "Checkout", "Bag"];
-  const out: TrackEvent[] = [];
-  let seed = 7;
-  const rnd = () => ((seed = (seed * 9301 + 49297) % 233280) / 233280);
-  for (let i = 0; i < 90; i++) {
-    const ip = ips[Math.floor(rnd() * ips.length)];
-    const type = rnd() < 0.55 ? "visit" : "click";
-    out.push({
-      t: Date.now() - Math.floor(rnd() * 6 * 86_400_000),
-      type,
-      path: paths[Math.floor(rnd() * paths.length)],
-      label: type === "click" ? labels[Math.floor(rnd() * labels.length)] : "",
-      ip,
-      deviceId: `dev-${ips.indexOf(ip)}${rnd() < 0.3 ? "b" : "a"}`,
-      country: ["NG", "NG", "GB", "AU", "US"][ips.indexOf(ip)],
-    });
-  }
-  return out;
-}
 
 export function useAnalytics() {
   const [events, setEvents] = useState<TrackEvent[] | null>(null);
@@ -118,7 +81,18 @@ export function useAnalytics() {
     );
   }, []);
 
-  const demo = events !== null && events.length === 0;
-  const rows = useMemo(() => (events === null ? [] : demo ? demoEvents() : events), [events, demo]);
-  return { events: rows, demo, loading: events === null };
+  return { events: events ?? [], loading: events === null };
+}
+
+/** Saves tracking details; customers see them on their Orders page. */
+export async function setOrderTracking(id: string, patch: { stage: TrackingStage; number: string; url: string }) {
+  if (!db) return;
+  const label = TRACKING_STAGES.find((t) => t.id === patch.stage)?.label ?? patch.stage;
+  await updateDoc(doc(db, "orders", id), {
+    trackingStage: patch.stage,
+    trackingNumber: patch.number,
+    trackingUrl: patch.url,
+    history: arrayUnion({ at: Date.now(), label }),
+  });
+  if (patch.stage === "shipped") await adminCall({ orderId: id, trackingStage: "shipped" }).catch(() => undefined);
 }

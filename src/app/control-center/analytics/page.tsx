@@ -13,7 +13,7 @@ const RANGES: { id: string; label: string; ms: number }[] = [
 const top = (map: Map<string, number>, n = 8) => [...map.entries()].sort((a, b) => b[1] - a[1]).slice(0, n);
 
 export default function AnalyticsPage() {
-  const { events, demo, loading } = useAnalytics();
+  const { events, loading } = useAnalytics();
   const [range, setRange] = useState("7d");
 
   const data = useMemo(() => {
@@ -63,7 +63,6 @@ export default function AnalyticsPage() {
           ))}
         </div>
       </div>
-      {demo ? <p className="cc-demo">Demo data. Real visits appear here once Firebase is connected and people browse the store.</p> : null}
       {loading ? <p className="cc-muted">Loading…</p> : null}
 
       <div className="cc-grid">

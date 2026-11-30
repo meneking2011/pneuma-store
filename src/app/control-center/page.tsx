@@ -3,12 +3,12 @@
 import Link from "next/link";
 import { useControl } from "@/lib/control/ControlProvider";
 import { useAnalytics, useOrders } from "@/lib/control/data";
-import { formatMoney } from "@/lib/catalog/helpers";
+import { formatBase as formatMoney } from "@/lib/currency/store";
 
 export default function Overview() {
   const { draft, unpublished, lastPublished } = useControl();
-  const { orders, demo: demoOrders } = useOrders(draft?.products ?? []);
-  const { events, demo: demoAnalytics } = useAnalytics();
+  const { orders } = useOrders();
+  const { events } = useAnalytics();
   if (!draft) return null;
 
   const day = Date.now() - 86_400_000;
@@ -27,14 +27,12 @@ export default function Overview() {
         </span>
       </div>
 
-      {demoOrders || demoAnalytics ? <p className="cc-demo">Numbers marked demo are example data until real orders and visits arrive.</p> : null}
-
       <div className="cc-grid">
-        <div className="cc-card cc-stat"><b>{formatMoney(revenue)}</b><span>Sales (paid){demoOrders ? " · demo" : ""}</span></div>
-        <div className="cc-card cc-stat"><b>{orders.length}</b><span>Orders{demoOrders ? " · demo" : ""}</span></div>
+        <div className="cc-card cc-stat"><b>{formatMoney(revenue)}</b><span>Sales (paid)</span></div>
+        <div className="cc-card cc-stat"><b>{orders.length}</b><span>Orders</span></div>
         <div className="cc-card cc-stat"><b>{pending}</b><span>Waiting for payment</span></div>
-        <div className="cc-card cc-stat"><b>{visits24}</b><span>Visits, last 24 hours{demoAnalytics ? " · demo" : ""}</span></div>
-        <div className="cc-card cc-stat"><b>{clicks24}</b><span>Clicks, last 24 hours{demoAnalytics ? " · demo" : ""}</span></div>
+        <div className="cc-card cc-stat"><b>{visits24}</b><span>Visits, last 24 hours</span></div>
+        <div className="cc-card cc-stat"><b>{clicks24}</b><span>Clicks, last 24 hours</span></div>
         <div className="cc-card cc-stat"><b>{draft.products.length}</b><span>Products</span></div>
       </div>
 

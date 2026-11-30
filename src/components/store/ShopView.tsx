@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
 import ProductCard from "./ProductCard";
-import { formatMoney } from "../../lib/catalog/helpers";
+import { useCurrency } from "../../lib/currency/store";
 import { categoryName, type CollectionKey, type Product } from "../../lib/catalog/types";
 
 type Sort = "featured" | "low" | "high";
@@ -13,6 +13,7 @@ type Sort = "featured" | "low" | "high";
 /** Perspective carousel: the selected card is large and lit, the rest recede behind it. */
 function Showcase({ items }: { items: Product[] }) {
   const { addToCart, openDrawer, categories } = useStore();
+  const { format: formatMoney } = useCurrency();
   const [sel, setSel] = useState(0);
   const startX = useRef<number | null>(null);
 

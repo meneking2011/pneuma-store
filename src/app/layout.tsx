@@ -4,12 +4,15 @@ import "./globals.css";
 import "./store.css";
 import StoreProvider from "@/components/store/StoreProvider";
 import StoreChrome from "@/components/store/StoreChrome";
+import CustomerProvider from "@/components/store/CustomerProvider";
 
 const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin"] });
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Pneuma | Reimagine Your Comfort",
+  title: "Pneumora | Reimagine Your Comfort",
+  icons: { icon: [{ url: "/icon.png", type: "image/png" }], apple: "/apple-icon.png" },
+  openGraph: { title: "Pneumora", description: "Premium solutions for better sleep, stronger posture and a healthier you.", images: ["/brand/logo.png"] },
   description: "Premium solutions for better sleep, stronger posture and a healthier you. Sleep, back and neck recovery, plus solar and power.",
 };
 
@@ -20,7 +23,9 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en">
       <body className={`${jakarta.variable} ${inter.variable}`}>
         <StoreProvider>
-          <StoreChrome>{children}</StoreChrome>
+          <CustomerProvider>
+            <StoreChrome>{children}</StoreChrome>
+          </CustomerProvider>
         </StoreProvider>
       </body>
     </html>

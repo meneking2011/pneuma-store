@@ -4,6 +4,9 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
 import ControlProvider, { useControl } from "@/lib/control/ControlProvider";
+import { isOwnerEmail } from "@/lib/control/owner";
+import { isFirebaseConfigured } from "@/lib/firebase/client";
+import Brand from "@/components/store/Brand";
 
 const NAV: { href: string; label: string; icon: string }[] = [
   { href: "/control-center", label: "Home", icon: "◧" },
@@ -19,28 +22,57 @@ const NAV: { href: string; label: string; icon: string }[] = [
 ];
 
 function SignIn() {
-  const { signIn } = useControl();
+  const { signIn, googleSignIn, resetPassword, user, logOut } = useControl();
+  const configured = isFirebaseConfigured();
+  const [mode, setMode] = useState<"login" | "reset">("login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    setError((await signIn(email, password)) ?? "");
+    setError("");
+    setInfo("");
+    if (mode === "reset") setInfo(await resetPassword(email));
+    else setError((await signIn(email, password)) ?? "");
+    setBusy(false);
+  };
+  const google = async () => {
+    setBusy(true);
+    setError((await googleSignIn()) ?? "");
     setBusy(false);
   };
 
   return (
     <div className="cc-center">
       <form className="cc-card cc-login" onSubmit={submit}>
+        <div className="cc-login-logo"><Brand height={44} href={null} /></div>
         <h1>Control Center</h1>
-        <p className="cc-muted">Sign in to manage the store.</p>
-        <label className="cc-field">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
-        <label className="cc-field">Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
+        <p className="cc-muted">{mode === "login" ? "Owner sign-in only." : "Enter the owner email to receive a reset link."}</p>
+        {user && !isOwnerEmail(user.email) ? <p className="cc-banner">You are signed in as a customer ({user.email}). <button type="button" className="cc-linkbtn" onClick={() => void logOut()}>Sign out</button> and use the owner account.</p> : null}
+        <label className="cc-field">Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="username" /></label>
+        {mode === "login" ? (
+          <label className="cc-field">Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" /></label>
+        ) : null}
         {error ? <p className="cc-error" role="alert">{error}</p> : null}
-        <button className="cc-btn cc-primary" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
+        {info ? <p className="cc-ok" role="status">{info}</p> : null}
+        <button className="cc-btn cc-primary" disabled={busy}>{busy ? "Please wait…" : mode === "login" ? "Sign in" : "Send reset link"}</button>
+        {mode === "login" ? (
+          <>
+            <button type="button" className="cc-btn cc-google" onClick={() => void google()} disabled={busy}><span aria-hidden="true">G</span> Sign in with Google</button>
+            <button type="button" className="cc-linkbtn" onClick={() => { setMode("reset"); setError(""); }}>Forgot password?</button>
+          </>
+        ) : (
+          <button type="button" className="cc-linkbtn" onClick={() => { setMode("login"); setInfo(""); }}>Back to sign in</button>
+        )}
+        {!configured ? (
+          <p className="cc-muted" style={{ fontSize: 12 }}>
+            Firebase is not connected yet, so sign-in cannot work. <a href="/control-center?preview=1" className="cc-link">Open preview without saving</a>
+          </p>
+        ) : null}
       </form>
     </div>
   );
@@ -52,7 +84,7 @@ function NotAdmin() {
     <div className="cc-center">
       <div className="cc-card cc-login">
         <h1>Almost there</h1>
-        <p>You are signed in as <b>{user?.email}</b>, but this account is not an admin yet.</p>
+        <p>You are signed in as <b>{user?.email}</b>, but this account is not set up as the admin yet.</p>
         <ol className="cc-steps">
           <li>Open the Firebase console → Firestore Database.</li>
           <li>Create a collection called <code>admins</code>.</li>
@@ -89,7 +121,7 @@ function Frame({ children }: { children: ReactNode }) {
   return (
     <div className="cc">
       <aside className={`cc-side${open ? " open" : ""}`}>
-        <div className="cc-brand">✳ PNEUMA <small>Control Center</small></div>
+        <div className="cc-brand"><Brand height={30} href={null} /><small>Control Center</small></div>
         <nav>
           {NAV.map((n) => {
             const on = n.href === "/control-center" ? pathname === n.href : pathname.startsWith(n.href);
@@ -112,6 +144,7 @@ function Frame({ children }: { children: ReactNode }) {
           <div className={`cc-status${c.saveState === "error" ? " bad" : c.unpublished ? " warn" : ""}`}>
             <i /> {status}
           </div>
+          <button className="cc-btn" onClick={() => void c.saveNow()} disabled={c.saveState === "saving"}>Save now</button>
           <button className="cc-btn cc-primary" onClick={() => void doPublish()} disabled={c.publishing || !c.unpublished || !c.canPublish} title={c.canPublish ? "" : "Connect Firebase and sign in to publish"}>
             {c.publishing ? "Publishing…" : "Publish to live site"}
           </button>

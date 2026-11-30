@@ -170,7 +170,7 @@ export default function ProductEditor() {
 
             <div className="cc-media">
               <label className="cc-field">Image (PNG with a transparent background looks best)
-                <input type="file" accept="image/*" disabled={!canPublish} onChange={(e) => e.target.files?.[0] && void upload("image", e.target.files[0])} />
+                <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && void upload("image", e.target.files[0])} />
               </label>
               {progress.image ? <div className="cc-bar"><span style={{ width: `${progress.image}%` }} /></div> : null}
               <label className="cc-field">…or image URL<input value={p.imageUrl ?? ""} onChange={(e) => set("imageUrl", e.target.value || undefined)} placeholder="https://…" /></label>
@@ -182,7 +182,7 @@ export default function ProductEditor() {
 
             <div className="cc-media">
               <label className="cc-field">Spinning video
-                <input type="file" accept="video/mp4,video/webm" disabled={!canPublish} onChange={(e) => e.target.files?.[0] && void upload("video", e.target.files[0])} />
+                <input type="file" accept="video/mp4,video/webm" onChange={(e) => e.target.files?.[0] && void upload("video", e.target.files[0])} />
               </label>
               {progress.video ? <div className="cc-bar"><span style={{ width: `${progress.video}%` }} /></div> : null}
               <label className="cc-field">…or video URL (mp4 or webm)<input value={p.videoUrl ?? ""} onChange={(e) => { set("videoUrl", e.target.value || undefined); if (e.target.value) set("video", undefined); }} placeholder="https://…" /></label>
@@ -204,7 +204,7 @@ export default function ProductEditor() {
                 </>
               ) : null}
             </div>
-            {!canPublish ? <p className="cc-muted">Uploads need Firebase and a signed-in admin. You can paste URLs meanwhile.</p> : null}
+            {!canPublish ? <p className="cc-muted">Uploads save to Firebase Storage once Firebase is connected and you are signed in. Until then you can paste URLs.</p> : null}
           </div>
 
           <div className="cc-card">

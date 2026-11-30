@@ -1,3 +1,4 @@
+import { DEFAULT_FREE_DELIVERY, type FreeDelivery } from "./delivery";
 import { DEFAULT_CATEGORIES, type Category } from "./types";
 
 /** Everything the Control Center publishes to the storefront besides products. Stored at Firestore `site_content/live`. */
@@ -43,8 +44,8 @@ export type PaymentsConfig = {
 export type StoreSettings = {
   storeName: string;
   currency: string;
-  freeDeliveryOver: number;
   deliveryFee: number;
+  freeDelivery: FreeDelivery;
 };
 
 export type Review = { id: string; name: string; rating: number; body: string };
@@ -78,28 +79,17 @@ export const DEFAULT_PAYMENTS: PaymentsConfig = {
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: "Pneuma",
+  storeName: "Pneumora",
   currency: process.env.NEXT_PUBLIC_STORE_CURRENCY || "USD",
-  freeDeliveryOver: Number(process.env.NEXT_PUBLIC_FREE_DELIVERY_OVER) || 100,
   deliveryFee: Number(process.env.NEXT_PUBLIC_DELIVERY_FEE) || 8,
+  freeDelivery: DEFAULT_FREE_DELIVERY,
 };
 
-/** Shown in the immersive section until real reviews are published. Clearly marked as demo on screen. */
+/** Shown in the immersive section until real reviews are published.  */
 export const DEMO_REVIEWS: Review[] = [
   { id: "demo-r1", name: "Amara O.", rating: 5, body: "I stopped waking up with a stiff neck within a week. The support is firm but soft." },
   { id: "demo-r2", name: "Daniel K.", rating: 5, body: "The solar lantern kept the lights on all evening and charged by midday. Brilliant." },
   { id: "demo-r3", name: "Sofia M.", rating: 4, body: "Beautiful quality and it arrived fast. The fan is quiet and surprisingly strong." },
-];
-
-export const DEMO_PROMOS: Promo[] = [
-  {
-    id: "demo-promo",
-    message: "Launch offer: free delivery on every order",
-    active: true,
-    loop: true,
-    loopHours: 24,
-    loopStart: new Date(Date.UTC(2026, 0, 1)).toISOString(),
-  },
 ];
 
 export const DEFAULT_LIVE: LiveContent = {

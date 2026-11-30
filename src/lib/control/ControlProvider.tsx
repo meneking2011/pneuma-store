@@ -2,8 +2,11 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  GoogleAuthProvider,
   onAuthStateChanged,
+  sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
   type User,
 } from "firebase/auth";
@@ -13,6 +16,7 @@ import { useStore } from "../../components/store/StoreProvider";
 import { DEFAULT_SETTINGS } from "../catalog/live";
 import { STORE } from "../catalog/settings";
 import type { Draft, Privates } from "./types";
+import { OWNER_EMAIL, isOwnerEmail } from "./owner";
 
 /**
  * Control Center data layer.
@@ -30,6 +34,9 @@ type Ctx = {
   access: AccessState;
   user: User | null;
   signIn: (email: string, password: string) => Promise<string | null>;
+  googleSignIn: () => Promise<string | null>;
+  resetPassword: (email: string) => Promise<string>;
+  saveNow: () => Promise<void>;
   logOut: () => Promise<void>;
   draft: Draft | null;
   privates: Privates;
@@ -71,7 +78,12 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
   const store = useStore();
   const configured = isFirebaseConfigured();
 
-  const [access, setAccess] = useState<AccessState>(configured ? "loading" : "local");
+  const [access, setAccess] = useState<AccessState>(configured ? "loading" : "signedout");
+
+  // Without Firebase there is nothing to sign in to: the preview link (?preview=1) opens the editor in this browser only.
+  useEffect(() => {
+    if (!configured && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1") setAccess("local");
+  }, [configured]);
   const [user, setUser] = useState<User | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [privates, setPrivates] = useState<Privates>(EMPTY_PRIVATES);
@@ -91,7 +103,8 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
     const database = db;
     return onAuthStateChanged(auth, async (u) => {
       setUser(u);
-      if (!u) {
+      if (!u || !isOwnerEmail(u.email)) {
+        // Not signed in, or signed in as someone else (for example a customer account). Only the owner gets in.
         setAccess("signedout");
         return;
       }
@@ -116,7 +129,7 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
       categories: clean(store.categories),
       promos: clean(store.promos),
       payments: clean(store.payments),
-      settings: { ...DEFAULT_SETTINGS, currency: STORE.currency, freeDeliveryOver: STORE.freeDeliveryOver, deliveryFee: STORE.deliveryFee },
+      settings: { ...DEFAULT_SETTINGS, currency: STORE.currency, deliveryFee: STORE.deliveryFee, freeDelivery: STORE.freeDelivery },
       reviews: clean(store.reviews),
     });
 
@@ -263,8 +276,37 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
     [schedule],
   );
 
+  const googleSignIn = useCallback(async (): Promise<string | null> => {
+    if (!auth) return "Firebase is not connected yet.";
+    try {
+      const result = await signInWithPopup(auth, new GoogleAuthProvider());
+      if (!isOwnerEmail(result.user.email)) {
+        await signOut(auth);
+        return "That Google account is not allowed here.";
+      }
+      return null;
+    } catch (e) {
+      const code = (e as { code?: string }).code ?? "";
+      if (code.includes("popup-closed") || code.includes("cancelled")) return null;
+      return "Google sign-in failed. Check that Google is enabled in Firebase Authentication.";
+    }
+  }, []);
+
+  const resetPassword = useCallback(async (email: string): Promise<string> => {
+    const generic = "If that is the owner email, a password reset link has been sent. Check your inbox.";
+    if (!auth) return "Firebase is not connected yet.";
+    if (!isOwnerEmail(email)) return generic; // never reveal which emails exist
+    try {
+      await sendPasswordResetEmail(auth, OWNER_EMAIL);
+    } catch {
+      /* same message either way */
+    }
+    return generic;
+  }, []);
+
   const signIn = useCallback(async (email: string, password: string) => {
-    if (!auth) return "Firebase is not connected.";
+    if (!auth) return "Firebase is not connected yet.";
+    if (!isOwnerEmail(email)) return "This email is not allowed here.";
     try {
       await signInWithEmailAndPassword(auth, email.trim(), password);
       return null;
@@ -279,6 +321,15 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
   const logOut = useCallback(async () => {
     if (auth) await signOut(auth);
   }, []);
+
+  const saveNow = useCallback(async () => {
+    if (timer.current) clearTimeout(timer.current);
+    const { draft: d, privates: p, unpublished: u } = latest.current;
+    if (d) {
+      setSaveState("saving");
+      await persist(d, p, u);
+    }
+  }, [persist]);
 
   const publish = useCallback(async (): Promise<string | null> => {
     const d = latest.current.draft;
@@ -338,6 +389,9 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
       access,
       user,
       signIn,
+      googleSignIn,
+      resetPassword,
+      saveNow,
       logOut,
       draft,
       privates,
@@ -351,7 +405,7 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
       lastPublished,
       canPublish: access === "ready",
     }),
-    [access, user, signIn, logOut, draft, privates, edit, editPrivates, unpublished, saveState, saveError, publish, publishing, lastPublished],
+    [access, user, signIn, googleSignIn, resetPassword, saveNow, logOut, draft, privates, edit, editPrivates, unpublished, saveState, saveError, publish, publishing, lastPublished],
   );
 
   return <C.Provider value={value}>{children}</C.Provider>;

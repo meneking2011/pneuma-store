@@ -2,7 +2,7 @@
 
 > **This is the single source of truth.** Any person or AI agent (Claude, Grok, ChatGPT, v0, a human developer) must read this whole file before touching the project, and must update the "Status" and "Change log" sections when they finish. If the code and this file disagree, verify the code, then fix this file.
 
-Last updated: 2026-11-29 (second session) by Claude.
+Last updated: 2026-11-29 (third session) by Claude.
 
 ---
 
@@ -11,8 +11,8 @@ Last updated: 2026-11-29 (second session) by Claude.
 - **What it is:** Pneuma, a premium, cinematic, 3D-feeling **global dropshipping store**. Two product ranges: **Sleep, Back & Neck Recovery** and **Solar & Power**. One catalogue, sold worldwide. No country-specific anything.
 - **Owner:** a non-developer founder (timezone Africa/Lagos). Wants an award-level immersive website, built with **free tools only**, and wants plain-language explanations.
 - **Repo:** https://github.com/meneking2011/pneuma-store (branch `main` is the live branch).
-- **Hosting:** Vercel builds `main` automatically. The latest production deployment for commit `d0a4b60` is Ready at https://pneuma-store-delta.vercel.app. Deployment URLs are protected by Vercel Authentication. `firebase.json` also has a Firebase Hosting block (`source: "."`).
-- **State of the code:** uploaded archive applied; `pnpm run typecheck` and `pnpm run build` pass locally, and the production build for `d0a4b60` completed successfully on Vercel. The Control Center is included but still needs Firebase setup.
+- **Hosting:** Vercel builds `main` automatically. Live demo (first build succeeded): https://pneuma-store-delta.vercel.app . The project is moving to a different Vercel account (section 11). `firebase.json` also has a Firebase Hosting block (`source: "."`); the founder's other account already serves a `.web.app` site that way.
+- **State of the code:** the storefront built and deployed on Vercel (first build). The **Control Center** (admin) was added afterwards and has **not been built or run yet** (only syntax-parsed). First job: push, read the Vercel build log, fix errors (section 9).
 - **Not built yet:** payment server, order creation at checkout, product import (CSV/supplier), a polished sign-in page, Firebase project hookup in this repo's env vars.
 - **Golden rules:** no API keys in code or GitHub; never collect raw card numbers on our site; every 3D/motion feature needs a fallback; mobile and desktop layouts differ but feel like the same product.
 
@@ -103,10 +103,13 @@ Public read is allowed **only** where noted; everything else requires a Firebase
 
 | Name | Default | Meaning |
 |---|---|---|
-| `NEXT_PUBLIC_STORE_CURRENCY` | `USD` | ISO code; shown as a symbol only. Set to the real store currency. |
-| `NEXT_PUBLIC_FREE_DELIVERY_OVER` | `100` | Free delivery threshold. |
-| `NEXT_PUBLIC_DELIVERY_FEE` | `8` | Flat delivery fee below the threshold. |
-| `NEXT_PUBLIC_CHECKOUT_ENDPOINT` | empty | URL of the server endpoint that creates the payment session. Empty = checkout says "Payments are not connected yet". |
+| `NEXT_PUBLIC_STORE_CURRENCY` | `USD` | BASE currency: prices are typed in it and customers are charged in it. Shoppers SEE converted prices (see 8d). |
+| `NEXT_PUBLIC_DELIVERY_FEE` | `8` | Flat delivery fee (base currency). Free delivery is NOT an env var: the owner picks a rule in Control Center → Settings. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | none | **SECRET.** Order emails via Resend (free tier). `EMAIL_FROM` like `Pneumora <orders@yourdomain.com>` on a domain verified in Resend. |
+| `NEXT_PUBLIC_SITE_URL` | auto | Live address for payment return links (optional). |
+| `NEXT_PUBLIC_ADMIN_EMAIL` | `pneumoratech@gmail.com` | The ONE email allowed into the Control Center. Must match `OWNER` in `firestore.rules`/`storage.rules`. |
+| `FIREBASE_SERVICE_ACCOUNT` | none | **SECRET (Vercel only).** Firebase service-account JSON (or base64). Lets server routes read prices, save orders and read payment secrets. |
+| `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `PAYSTACK_SECRET_KEY` | none | **SECRET (Vercel only).** Optional: the same keys can be saved in Control Center → Payments; env vars win. |
 | `NEXT_PUBLIC_FIREBASE_*` | empty | Firebase web config. Read `src/lib/firebase/client.ts` for the exact names. Without them the site runs in demo mode. |
 
 Secrets (Stripe secret key, Paystack secret key, PayPal secret, Firebase Admin key) **never** go in the repo or `NEXT_PUBLIC_` variables. They belong in server-only env vars.
@@ -126,15 +129,15 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 
 | Area | State |
 |---|---|
-| Storefront pages, hero, shop, product, cart drawer, checkout UI | Uploaded archive applied. `pnpm run build` and `pnpm run typecheck` pass. Browser content loaded; WebGL visualization could not be verified in the sandbox. |
-| Product-video shader (`AlphaVideo`) | Prior verification in headless Chromium with the pillow clip; this update did not re-verify transparency. |
-| Backdrop aurora shader | Prior visual verification; this update's browser could not create a WebGL context. |
-| TypeScript | `pnpm run typecheck` and `pnpm run build` pass locally. |
-| Scroll-dive section (R3F) | Build passes; browser visual check limited by sandbox WebGL context failure. Copy still describes a pillow's layers. |
-| Firebase | Code written; no real Firebase project connected; env vars not set. |
-| Payments | UI only. No server code. |
-| Control Center (admin) | Included in archive; local production build passes. Needs Firebase setup. Import and polished sign-in not built. |
-| GitHub | Archive and status update pushed to `main` at `d0a4b60`. |
+| Storefront pages, hero, shop, product, cart drawer, checkout UI | Supplied archive applied. Production build and TypeScript check pass; browser verification pending. |
+| Product-video shader (`AlphaVideo`) | Previously verified in headless Chromium with the pillow clip; not re-verified in this session. |
+| Backdrop aurora shader | Previously verified visually; not re-verified in this session. |
+| TypeScript and production build | `pnpm run typecheck` and `pnpm run build` pass. Lint currently reports existing purity, effect-state, and JSX-escaping issues. |
+| Scroll-dive section (R3F) | Included in successful production build; browser verification pending. Copy still describes a pillow's layers. |
+| Firebase | Code and rules included; Firebase CLI authorization and project setup are pending. |
+| Payments | Server routes included. **Untested** until Firebase service account and provider keys are configured. PayPal not built. |
+| Control Center (admin) | Included in successful production build. Needs Firebase setup and owner account verification. Import and polished sign-in not built. |
+| GitHub | Changes prepared for the explicitly requested `main` push; push not yet completed. |
 
 
 ## 8b. Control Center (admin) — how it works
@@ -160,13 +163,40 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 5. Add the six `NEXT_PUBLIC_FIREBASE_*` values (Project settings → Your apps → Web app config) to Vercel → Environment Variables, then redeploy. Also add the Vercel domain under Authentication → Settings → Authorized domains.
 6. Open `/control-center`, sign in, edit, press **Publish**.
 
+
+## 8c. Brand, shopper accounts, and the payment server
+
+**Brand.** The business name on the logo is **PNEUMORA** (earlier drafts said "Pneuma"; visible text now says Pneumora). Assets: `public/brand/logo.png` (original), `mark.png` (transparent swoosh "P"), `wordmark.png` (transparent text); favicons `src/app/icon.png`, `apple-icon.png`, `favicon.ico` (mark on navy). `components/store/Brand.tsx` renders mark + wordmark (wordmark hidden on phones) in the header, auth pop-up, Control Center sign-in and sidebar. Open Graph image = `logo.png`.
+
+**Control Center login (owner only).** One email (`pneumoratech@gmail.com`), password, "Sign in with Google" (rejected unless that exact account) and "Forgot password?" (sends the reset link only to the owner email, shows the same message for any address). **No sign-up exists.** The password is **never in the code, GitHub or this file**: it lives only in Firebase Authentication (create the user in the Firebase console with the owner email and chosen password). Defence in depth: (1) UI rejects other emails, (2) `firestore.rules` and `storage.rules` require `token.email == owner` **and** an `admins/{uid}` document, so even a stranger who registers that email first cannot read or write admin data. The owner password was shared in chat once: change it after first sign-in. A top-bar **Save now** button forces an immediate draft save (autosave also runs). Uploads (product image/video) are always enabled and work as soon as Firebase Storage is connected.
+
+**Shopper accounts** (`components/store/CustomerProvider.tsx`, `AuthModal.tsx`, `src/app/account/*`). Pressing **Checkout** in the bag opens a pop-up: sign in, create account (name, email, password), **Continue with Google**, forgot password, or **Continue as guest**. Guests proceed with nothing saved (bookmarks stay in the browser). Signed-in shoppers get a profile (`users/{uid}`: name, email, photo), which also updates from Google. Avatar: the Google photo if there is one, otherwise the initial. Header shows the avatar (or "Sign in"). Account area: `/account` (profile, edit name, sign out), `/account/orders` (Pending / Past orders with a tracking timeline: placed → payment → preparing → shipped → out for delivery → delivered, with carrier link and number), `/account/bookmarks` (hearts on product cards and product pages; stored in `users/{uid}/bookmarks/{productId}` when signed in). Firebase Auth needs Email/Password and Google providers enabled, and the site domain under Authorized domains.
+
+**Payment server.** `src/lib/server/*` talks to Firestore through the REST API using a service account (no extra npm packages; JWT signed with node `crypto`).
+- `POST /api/checkout`: validates the customer, **re-prices every item from Firestore** (falls back to the bundled demo products only if the product doc does not exist), computes delivery from published settings, then by method: **stripe/card** → Stripe Checkout Session (hosted page), **paystack** → transaction initialize, **bank** → pending order and bank details page, **paypal** → "not connected" error. Creates `orders/{id}` (status `pending`, `trackingStage` `placed`, items, customer, amount, `userId` if signed in) and returns `{url, number}`; the browser redirects to the provider. Return page: `/checkout/success?order=…`.
+- `POST /api/webhooks/stripe` (verifies `Stripe-Signature` HMAC) and `/api/webhooks/paystack` (verifies `x-paystack-signature`) mark the order `paid`.
+- Secrets: env var first, else Firestore `cc_private/payments.secrets` (`stripe`, `stripe_webhook`, `paystack`).
+- **What Stripe needs to work:** secret key, webhook signing secret, the webhook endpoint registered in Stripe, and `FIREBASE_SERVICE_ACCOUNT`. The publishable key is stored but not needed for hosted Checkout. Control Center → Payments lists these steps with the exact webhook URLs.
+- Admin → Orders → **Manage**: ship-to address, items, tracking stage/number/link (customers see it live).
+- Not built: guest order lookup page, PayPal, refunds, emails, stock decrement.
+
+## 8d. Currency, delivery rules, order IDs and emails (session 4)
+
+- **Currency:** `src/lib/currency/store.ts`. Base currency = `STORE.currency` (USD). Display currency is guessed from the browser language/time zone, changeable in the header dropdown (`CurrencyPicker.tsx`), remembered in localStorage. Rates: free feed `open.er-api.com` cached 12 h, with built-in approximate fallback. Storefront uses `useCurrency().format`; Control Center uses `formatBase` (no conversion). Checkout shows a note that the charge is in the base currency.
+- **Free delivery:** `src/lib/catalog/delivery.ts` (shared by storefront and `/api/checkout`). Modes: `none` (default), `all`, `item_count`, `product`, `cart_total`. Set only in Control Center → Settings → Delivery, then Publish. Cart drawer shows a hint only when a rule is on.
+- **IDs:** each order gets **Order ID** `PN-XXXXXXXX` (also the Firestore doc id) and **Tracking ID** `TRK-XXXXXXXXXX`. Shown in account orders, success page, email. `/track` (+ `/api/order-lookup`) finds an order with Order ID + (Tracking ID | checkout email | checkout full name); works for guests and members; the device remembers orders in localStorage `pneuma.myorders`.
+- **Emails:** `src/lib/server/email.ts` (Resend REST). Sent on paid (`markOrderPaid`), bank-transfer order created, and when tracking is set to shipped. Logo: `public/brand/email-logo.png`. Owner status changes go through `/api/admin/order-status` (owner + admins doc check).
+- **Control Center has no demo data** any more (orders, customers, analytics start empty). The starter catalogue (4 products) is still the first draft so something exists to edit.
+- **Wiring prompt for V0/Vercel AI:** `V0-FIREBASE-PROMPT.md` lists every Firebase touchpoint.
+- **Speed:** the scroll-dive loads lazily (`LazyDive.tsx`), hero video preloads metadata only, product images decode async.
+
 ## 9. How to continue (do in this order)
 
 1. **Get a clean build of the Control Center.** The storefront already deployed once on Vercel. Push the new code, read the Vercel build log and fix errors. Likely trouble spots: `ControlProvider.tsx` (Firebase types, `satisfies`), `control-center/products/[id]/page.tsx`, `data.ts`, `api/track/route.ts`.
 2. **Look at it in a browser** (desktop and a real phone). Tune the hero: `journey()` and `LOOP_SECONDS` in `HeroVortex.tsx` control path, scale, fade and speed. Check the product labels line up under the products and the Add to cart button is clickable (hovering slows the drift to help).
 3. **Remove from the repo** anything left over from the old build: the whole folder `src/components/three/` and `src/app/collections/[country]/` if they still exist (they are not used any more).
 4. **Connect Firebase** using the one-time setup in section 8b (the founder's other account already has a Firebase project; reuse it). Then test: sign in, edit a product, Publish, confirm the live site changes; upload an image and a video; check Analytics fills; check the private source URL never appears on the public site or in the `products` documents.
-5. **Payments:** build a server endpoint (Next.js route handler or Firebase Function) that (a) receives `{ method, network, customer, items:[{productId, variant, qty}] }`, (b) **re-reads prices from Firestore** (never trust the browser), (c) creates a Stripe Checkout Session / Paystack transaction / PayPal order, (d) returns `{ url }`, plus webhooks that write `orders`. Set `NEXT_PUBLIC_CHECKOUT_ENDPOINT` to its URL.
+5. **Payments:** the server is written (section 8c): `/api/checkout`, `/api/webhooks/stripe`, `/api/webhooks/paystack`. Remaining: test with Stripe TEST keys end to end (pay, webhook marks paid, order shows in Control Center and in the shopper's account); build PayPal; email confirmations; refunds.
 6. **Admin extras:** Shopify-style CSV/URL import, supplier keys screen, a polished sign-in page, creating orders from checkout (bank transfer first), email notifications, discount codes (marketing currently = banner + countdown only).
 7. **Polish:** light, airy sections after the dive; update dive copy for both ranges; real GLB models if wanted; accessibility pass; performance pass (four videos decode on the home hero; check low-end phones).
 
@@ -206,7 +236,11 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 
 ## 14. Change log
 
-- 2026-11-29 (v0): Re-applied the supplied archive, kept `src/app/globals.css`, confirmed the requested legacy folders were absent, and verified `pnpm run typecheck` and `pnpm run build`. The production build for commit `d0a4b60` is Ready at https://pneuma-store-delta.vercel.app. Browser verification was limited because the sandbox could not create a WebGL context.
+- 2026-11-30 (v0): applied the supplied archive and separate updated MASTER; preserved package and framework config; removed the requested obsolete helper and DemoNotice. Fixed the archive's RGB-encoded favicon by rebuilding its ICO payload as RGBA after the first build rejected it. `pnpm run typecheck` and `pnpm run build` pass; lint still reports unrelated-to-build issues. Firebase authorization/setup and browser verification remain pending.
+- 2026-11-30 (Claude, session 4): currency auto-detect + header dropdown; owner-set free-delivery rules; Order ID + Tracking ID, `/track`, Resend emails with logo; owner-only order-status route; demo values removed from Control Center; deeper/glassier/larger hero Add to cart; lazy-loaded dive; `V0-FIREBASE-PROMPT.md`. Unbuilt, untested.
+
+- 2026-11-29 (Claude, session 3): Pneumora logo + favicons + Brand component; owner-only Control Center login (email/password, Google, reset; rules hardened); Save-now button, uploads always enabled; shopper accounts (modal at Checkout, Google, guest, profile, bookmarks, order tracking); server payments (`/api/checkout`, Stripe + Paystack webhooks, bank transfer, order tracking editor in admin); `WIRING.md` added with the prompt for Vercel. Unbuilt.
+
 - 2026-11-29 (Claude, session 2): Control Center added (`/control-center`), dynamic categories, uploaded image/video products (plain-background keying), promo/countdown banner with loop, visitor analytics (`/api/track`), demo reviews in the immersive section, hero Add to cart button made larger (46px tall, 14px text), all demo labels removed from the storefront, checkout reads published payment methods (incl. bank transfer), new `firestore.rules` and `storage.rules` (admins collection). Unbuilt.
 - 2026-11-29 (Claude): global-store rewrite, video hero, `AlphaVideo`, new pages, checkout UI, new `store.css`, media added, MASTER.md rewritten, `tools/cutout.py` added. Unbuilt.
 - 2026-11-27 (Claude): scroll-dive, Lenis, rules, reviews.

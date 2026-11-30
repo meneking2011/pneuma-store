@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useControl } from "@/lib/control/ControlProvider";
-import { formatMoney } from "@/lib/catalog/helpers";
+import { formatBase as formatMoney } from "@/lib/currency/store";
 import { categoryName } from "@/lib/catalog/types";
 
 export default function ProductsPage() {

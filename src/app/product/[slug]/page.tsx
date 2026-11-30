@@ -7,7 +7,8 @@ import { useStore } from "@/components/store/StoreProvider";
 import { useCapabilities } from "@/components/store/useCapabilities";
 import AlphaVideo from "@/components/store/AlphaVideo";
 import ProductArt from "@/components/store/ProductArt";
-import { formatMoney } from "@/lib/catalog/helpers";
+import BookmarkButton from "@/components/store/BookmarkButton";
+import { useCurrency } from "@/lib/currency/store";
 import { categoryName } from "@/lib/catalog/types";
 
 export default function ProductPage() {
@@ -15,6 +16,7 @@ export default function ProductPage() {
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
   const router = useRouter();
   const { products, loading, addToCart, openDrawer, categories } = useStore();
+  const { format: formatMoney } = useCurrency();
   const caps = useCapabilities();
   const product = products.find((p) => p.slug === slug);
 
@@ -75,7 +77,10 @@ export default function ProductPage() {
 
         <section className="pdp-info glass">
           <p className="eyebrow">{categoryName(categories, product.collection)}</p>
-          <h1>{product.title}</h1>
+          <div className="pdp-titlerow">
+            <h1>{product.title}</h1>
+            <BookmarkButton productId={product.id} />
+          </div>
           <p className="lead">{product.tagline}</p>
           <p className="pdp-price">{formatMoney(product.price)}</p>
           <p className={`pdp-stock${inStock ? "" : " out"}`}>{inStock ? "In stock" : "Out of stock"}</p>

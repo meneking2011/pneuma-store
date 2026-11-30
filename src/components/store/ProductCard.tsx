@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRef, type PointerEvent } from "react";
 import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
-import { formatMoney } from "../../lib/catalog/helpers";
+import BookmarkButton from "./BookmarkButton";
+import { useCurrency } from "../../lib/currency/store";
 import { categoryName, type Product } from "../../lib/catalog/types";
 
 /** A glass card that tilts toward the pointer (or finger) and floats its artwork above the surface. */
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart, openDrawer, categories } = useStore();
+  const { format: formatMoney } = useCurrency();
   const ref = useRef<HTMLElement>(null);
 
   const onMove = (e: PointerEvent<HTMLElement>) => {
@@ -35,10 +37,11 @@ export default function ProductCard({ product }: { product: Product }) {
       <div className="tc-bg" aria-hidden="true" />
       <Link href={`/product/${product.slug}`} className="tc-hit" aria-label={`${product.title}, view product`} />
       <span className={`tc-badge tc-${product.collection}`}>{categoryName(categories, product.collection)}</span>
+      <BookmarkButton productId={product.id} className="tc-bm" />
       <div className="tc-art">
         {product.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.imageUrl} alt="" loading="lazy" />
+          <img src={product.imageUrl} alt="" loading="lazy" decoding="async" />
         ) : (
           <ProductArt accent={product.accent} />
         )}

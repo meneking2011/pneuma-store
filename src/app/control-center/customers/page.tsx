@@ -2,11 +2,11 @@
 
 import { useControl } from "@/lib/control/ControlProvider";
 import { useOrders } from "@/lib/control/data";
-import { formatMoney } from "@/lib/catalog/helpers";
+import { formatBase as formatMoney } from "@/lib/currency/store";
 
 export default function CustomersPage() {
   const { draft } = useControl();
-  const { orders, demo } = useOrders(draft?.products ?? []);
+  const { orders } = useOrders();
   if (!draft) return null;
 
   const byEmail = new Map<string, { name: string; email: string; orders: number; spent: number; last: number }>();
@@ -23,7 +23,6 @@ export default function CustomersPage() {
   return (
     <>
       <div className="cc-head"><h1>Customers</h1><span className="cc-muted">{rows.length}</span></div>
-      {demo ? <p className="cc-demo">Demo customers, built from the demo orders.</p> : null}
       <div className="cc-tablewrap">
         <table className="cc-table">
           <thead><tr><th>Name</th><th>Email</th><th>Orders</th><th>Spent</th><th>Last order</th></tr></thead>
