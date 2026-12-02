@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { Component, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { dive, smoothstep } from "./diveState";
@@ -49,6 +49,13 @@ const CHAPTERS: Chapter[] = [
 const DEFAULT_LABELS = ["Comfort cover", "Support foam", "Cooling core", "Stable base"];
 const LAYER_COLORS = ["#8B5CF6", "#2563EB", "#22D3EE", "#FDBA74"];
 
+const subscribeToReducedMotion = (onChange: () => void) => {
+  const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  mediaQuery.addEventListener("change", onChange);
+  return () => mediaQuery.removeEventListener("change", onChange);
+};
+const getReducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
 function chapterOpacity(p: number, [a, b]: [number, number], first: boolean, last: boolean): number {
   const fade = 0.04;
   const fadeIn = first ? 1 : smoothstep(a, a + fade, p);
@@ -57,9 +64,10 @@ function chapterOpacity(p: number, [a, b]: [number, number], first: boolean, las
 }
 
 function Fallback({ poster }: { poster?: string }) {
-  if (poster) {
+  const [posterFailed, setPosterFailed] = useState(false);
+  if (poster && !posterFailed) {
     // eslint-disable-next-line @next/next/no-img-element
-    return <img className="dive-poster" src={poster} alt="Pneumora product with its inner layers shown" loading="lazy" />;
+    return <img className="dive-poster" src={poster} alt="Pneumora product with its inner layers shown" loading="lazy" onError={() => setPosterFailed(true)} />;
   }
   return (
     <div className="dive-orb" aria-hidden="true">
@@ -70,6 +78,18 @@ function Fallback({ poster }: { poster?: string }) {
       </div>
     </div>
   );
+}
+
+class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
 }
 
 function ReviewCards({ reviews }: { reviews: Review[] }) {
@@ -100,7 +120,7 @@ export default function DiveStage() {
   const midRef = useRef<HTMLDivElement>(null);
   const nearRef = useRef<HTMLDivElement>(null);
 
-  const [reduced, setReduced] = useState(false);
+  const reduced = useSyncExternalStore(subscribeToReducedMotion, getReducedMotion, () => false);
   const [webgl, setWebgl] = useState(false);
   const [near, setNear] = useState(false);
   const [active, setActive] = useState(false);
@@ -110,15 +130,19 @@ export default function DiveStage() {
 
   // Capability checks and live Firestore content.
   useEffect(() => {
-    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-    try {
-      const probe = document.createElement("canvas");
-      setWebgl(Boolean(probe.getContext("webgl2") || probe.getContext("webgl")));
-    } catch {
-      setWebgl(false);
-    }
+    const capabilityFrame = window.requestAnimationFrame(() => {
+      try {
+        const probe = document.createElement("canvas");
+        const context = probe.getContext("webgl2") || probe.getContext("webgl");
+        context?.getExtension("WEBGL_lose_context")?.loseContext();
+        setWebgl(Boolean(context));
+      } catch {
+        setWebgl(false);
+      }
+    });
     const stopHome = subscribeToSiteHome(setHome);
     return () => {
+      window.cancelAnimationFrame(capabilityFrame);
       stopHome?.();
     };
   }, []);
@@ -199,7 +223,13 @@ export default function DiveStage() {
         <div ref={midRef} className="dive-layer dive-mid" aria-hidden="true" />
 
         <div className="dive-stage">
-          {showScene ? <ExplodedScene active={active} /> : <Fallback poster={home?.heroPosterUrl} />}
+          {showScene ? (
+            <SceneBoundary fallback={<Fallback poster={home?.heroPosterUrl} />}>
+              <ExplodedScene active={active} />
+            </SceneBoundary>
+          ) : (
+            <Fallback poster={home?.heroPosterUrl} />
+          )}
         </div>
 
         <div ref={nearRef} className="dive-layer dive-near" aria-hidden="true">
