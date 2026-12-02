@@ -236,6 +236,8 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 
 ## 14. Change log
 
+- 2026-12-02 (v0): merged the supplied session-5 responsive header/brand and Control Center refinements, clearer Google-auth diagnostics, Vercel media cache rules, and the supplied media files (already tracked); preserved the Firebase-to-Vercel redirect and excluded the exposed service-account key.
+
 - 2026-11-30 (v0): applied the supplied archive and separate updated MASTER; preserved package and framework config; removed the requested obsolete helper and DemoNotice. Fixed the archive's RGB-encoded favicon by rebuilding its ICO payload as RGBA after the first build rejected it. `pnpm run typecheck` and `pnpm run build` pass; lint still reports unrelated-to-build issues. Firebase authorization/setup and browser verification remain pending.
 - 2026-11-30 (Claude, session 4): currency auto-detect + header dropdown; owner-set free-delivery rules; Order ID + Tracking ID, `/track`, Resend emails with logo; owner-only order-status route; demo values removed from Control Center; deeper/glassier/larger hero Add to cart; lazy-loaded dive; `V0-FIREBASE-PROMPT.md`. Unbuilt, untested.
 

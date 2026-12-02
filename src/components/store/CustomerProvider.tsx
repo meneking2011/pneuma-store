@@ -66,7 +66,9 @@ const errorText = (e: unknown): string => {
   if (code.includes("too-many-requests")) return "Too many attempts. Wait a minute and try again.";
   if (code.includes("popup-blocked")) return "Your browser blocked the Google window. Allow pop-ups and try again.";
   if (code.includes("operation-not-allowed")) return "This sign-in method is not switched on yet.";
-  return "Something went wrong. Please try again.";
+  if (code.includes("unauthorized-domain")) return "Sign-in is not allowed from this web address yet. The site owner must add it in Firebase → Authentication → Settings → Authorized domains.";
+  if (code.includes("api-key")) return "Sign-in is not set up correctly yet (Firebase keys missing).";
+  return `Something went wrong${code ? ` (${code})` : ""}. Please try again.`;
 };
 
 export default function CustomerProvider({ children }: { children: ReactNode }) {
