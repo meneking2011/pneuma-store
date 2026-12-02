@@ -30,7 +30,7 @@ export async function storeNameAndBank(): Promise<{ storeName: string; bank?: Re
   const live = (await getDocument("site_content/live").catch(() => null)) ?? {};
   const settings = (live.settings ?? {}) as Record<string, unknown>;
   const payments = (live.payments ?? {}) as Record<string, unknown>;
-  return { storeName: typeof settings.storeName === "string" && settings.storeName ? settings.storeName : "Pneumora", bank: payments.bank as Record<string, unknown> | undefined };
+  return { storeName: typeof settings.storeName === "string" && settings.storeName ? settings.storeName : "Pneuma", bank: payments.bank as Record<string, unknown> | undefined };
 }
 
 /** Marks an order paid (once) and emails the customer the receipt with Order ID and Tracking ID. */

@@ -178,7 +178,7 @@ export async function POST(req: Request) {
   });
 
   if (method === "bank") {
-    const storeName = settings.storeName || "Pneumora";
+    const storeName = settings.storeName || "Pneuma";
     const order = await getDocument(`orders/${orderId}`).catch(() => null);
     if (order) await sendOrderEmail(order, "received", storeName, payments.bank as unknown as Record<string, unknown>);
   }

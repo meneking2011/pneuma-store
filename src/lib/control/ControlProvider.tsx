@@ -288,7 +288,11 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       const code = (e as { code?: string }).code ?? "";
       if (code.includes("popup-closed") || code.includes("cancelled")) return null;
-      return "Google sign-in failed. Check that Google is enabled in Firebase Authentication.";
+      if (code.includes("unauthorized-domain")) return `Firebase does not trust this website address yet. In Firebase → Authentication → Settings → Authorized domains, add: ${typeof window !== "undefined" ? window.location.hostname : "your site domain"}`;
+      if (code.includes("operation-not-allowed")) return "Google is not switched on: Firebase → Authentication → Sign-in method → Google → Enable → Save.";
+      if (code.includes("popup-blocked")) return "Your browser blocked the Google window. Allow pop-ups for this site and try again.";
+      if (code.includes("api-key") || code.includes("invalid-api-key")) return "The Firebase web keys in Vercel are missing or wrong (NEXT_PUBLIC_FIREBASE_*). Re-check them and redeploy.";
+      return `Google sign-in failed${code ? ` (${code})` : ""}. Send this code to your helper.`;
     }
   }, []);
 

@@ -44,3 +44,13 @@ Then redeploy production and report whether the build passed. If it failed, show
 - Also set `RESEND_API_KEY` and `EMAIL_FROM` (Resend, free) for order emails.
 - The ready-to-paste prompt for Vercel's AI / V0 is now `V0-FIREBASE-PROMPT.md` (every Firebase touchpoint listed).
 - Free delivery is set in Control Center → Settings (nothing is free by default).
+
+## Session 5: Google sign-in, service account, and hosting
+
+**Google sign-in:** the shopper and Control Center UI already include Google sign-in. In Firebase Console → Authentication → Sign-in method, enable Google; under Authentication → Settings → Authorized domains, add `pneuma-store-delta.vercel.app` and any custom domain.
+
+**Service account:** in Firebase Console → Project settings → Service accounts, generate a private key. If a key has ever been pasted into chat or committed, revoke it and generate a fresh one. Add the replacement as `FIREBASE_SERVICE_ACCOUNT` in Vercel → Settings → Environment Variables, mark it Sensitive, and enable it for the required environments. Redeploy. Never put the JSON in GitHub or paste it in chat.
+
+**Hosting:** the full Next.js app uses server routes and dynamic rendering, so Firebase Hosting on the free tier cannot run it directly. `pneuma-store.web.app` currently redirects visitors to the Vercel app. Stripe and Paystack webhook URLs must point directly to the Vercel domain.
+
+**Storage:** upload UI, Firebase Storage client code, and `storage.rules` are in the repository. Activating a Firebase Storage bucket requires Blaze billing; do not enable it without the owner approving that plan change.

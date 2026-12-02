@@ -10,9 +10,9 @@ const jakarta = Plus_Jakarta_Sans({ variable: "--font-jakarta", subsets: ["latin
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: "Pneumora | Reimagine Your Comfort",
+  title: "Pneuma | Reimagine Your Comfort",
   icons: { icon: [{ url: "/icon.png", type: "image/png" }], apple: "/apple-icon.png" },
-  openGraph: { title: "Pneumora", description: "Premium solutions for better sleep, stronger posture and a healthier you.", images: ["/brand/logo.png"] },
+  openGraph: { title: "Pneuma", description: "Premium solutions for better sleep, stronger posture and a healthier you.", images: ["/brand/email-logo.png"] },
   description: "Premium solutions for better sleep, stronger posture and a healthier you. Sleep, back and neck recovery, plus solar and power.",
 };
 

@@ -120,8 +120,9 @@ function Frame({ children }: { children: ReactNode }) {
 
   return (
     <div className="cc">
+      {open ? <button className="cc-side-backdrop" aria-label="Close menu" onClick={() => setOpen(false)} /> : null}
       <aside className={`cc-side${open ? " open" : ""}`}>
-        <div className="cc-brand"><Brand height={30} href={null} /><small>Control Center</small></div>
+        <div className="cc-brand"><Brand height={34} href={null} sub={null} /><small>Control Center</small></div>
         <nav>
           {NAV.map((n) => {
             const on = n.href === "/control-center" ? pathname === n.href : pathname.startsWith(n.href);
