@@ -2,7 +2,7 @@
  * Order emails. Uses Resend (free tier, plain REST, no npm package).
  * Needs two Vercel environment variables:
  *   RESEND_API_KEY   from resend.com (secret, never in code)
- *   EMAIL_FROM       e.g.  Pneumora <orders@yourdomain.com>   (the domain must be verified in Resend)
+ *   EMAIL_FROM       e.g.  Pneuma <orders@yourdomain.com>   (the domain must be verified in Resend)
  * If RESEND_API_KEY is missing, nothing is sent and the order still works.
  */
 type OrderLike = Record<string, unknown>;

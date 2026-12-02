@@ -79,7 +79,7 @@ export const DEFAULT_PAYMENTS: PaymentsConfig = {
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {
-  storeName: "Pneumora",
+  storeName: "Pneuma",
   currency: process.env.NEXT_PUBLIC_STORE_CURRENCY || "USD",
   deliveryFee: Number(process.env.NEXT_PUBLIC_DELIVERY_FEE) || 8,
   freeDelivery: DEFAULT_FREE_DELIVERY,

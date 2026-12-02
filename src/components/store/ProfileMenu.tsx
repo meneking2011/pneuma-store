@@ -1,0 +1,79 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useCustomer } from "./CustomerProvider";
+
+/** Profile icon in the header. Opens a small dropdown with account links (or sign-in options for visitors). */
+export default function ProfileMenu() {
+  const customer = useCustomer();
+  const [open, setOpen] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const user = customer.user;
+  const label = customer.name || user?.email || "";
+  const initial = label.trim().charAt(0).toUpperCase();
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (box.current && !box.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  return (
+    <div className="pf" ref={box}>
+      <button type="button" className="pf-btn" aria-haspopup="menu" aria-expanded={open} aria-label="Profile" onClick={() => setOpen((v) => !v)}>
+        {user?.photoURL ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={user.photoURL} alt="" referrerPolicy="no-referrer" />
+        ) : user ? (
+          <span>{initial || "?"}</span>
+        ) : (
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="3.6" />
+            <path d="M4.5 20c.9-3.6 3.9-5.5 7.5-5.5s6.6 1.9 7.5 5.5" />
+          </svg>
+        )}
+      </button>
+      {open ? (
+        <div className="pf-menu glass" role="menu">
+          {user ? (
+            <div className="pf-who">
+              <b>{customer.name || "Your account"}</b>
+              {user.email ? <small>{user.email}</small> : null}
+            </div>
+          ) : (
+            <div className="pf-who">
+              <b>{customer.guest ? "Guest" : "Welcome"}</b>
+              <small>Sign in to save bookmarks and see orders</small>
+            </div>
+          )}
+          {user ? (
+            <>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/account">My account</Link>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/account/orders">Orders &amp; tracking</Link>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/account/bookmarks">Bookmarks</Link>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/checkout">Checkout</Link>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/track">Find an order</Link>
+              <button role="menuitem" type="button" className="pf-out" onClick={() => { setOpen(false); void customer.logOut(); }}>Sign out</button>
+            </>
+          ) : (
+            <>
+              <button role="menuitem" type="button" className="pf-primary" onClick={() => { setOpen(false); customer.openAuth(); }}>Sign in or create account</button>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/account/bookmarks">Bookmarks</Link>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/track">Find an order</Link>
+              <Link role="menuitem" onClick={() => setOpen(false)} href="/checkout">Checkout</Link>
+            </>
+          )}
+        </div>
+      ) : null}
+    </div>
+  );
+}

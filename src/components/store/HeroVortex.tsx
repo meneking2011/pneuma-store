@@ -128,7 +128,7 @@ export default function HeroVortex() {
   }, [featured, caps.ready, caps.reduced]);
 
   return (
-    <section className="hero-v" aria-label="Pneumora">
+    <section className="hero-v" aria-label="Pneuma">
       <video
         className="hero-v-bg"
         autoPlay
