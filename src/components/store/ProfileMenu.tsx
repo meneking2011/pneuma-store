@@ -1,18 +1,21 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useCustomer } from "./CustomerProvider";
 
 /** Profile icon in the header. Opens a small dropdown with account links (or sign-in options for visitors). */
 export default function ProfileMenu() {
   const customer = useCustomer();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const user = customer.user;
   const label = customer.name || user?.email || "";
   const initial = label.trim().charAt(0).toUpperCase();
 
+  useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
@@ -57,19 +60,19 @@ export default function ProfileMenu() {
           )}
           {user ? (
             <>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/account">My account</Link>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/account/orders">Orders &amp; tracking</Link>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/account/bookmarks">Bookmarks</Link>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/checkout">Checkout</Link>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/track">Find an order</Link>
+              <Link role="menuitem" href="/account">My account</Link>
+              <Link role="menuitem" href="/account/orders">Orders &amp; tracking</Link>
+              <Link role="menuitem" href="/account/bookmarks">Bookmarks</Link>
+              <Link role="menuitem" href="/checkout">Checkout</Link>
+              <Link role="menuitem" href="/track">Find an order</Link>
               <button role="menuitem" type="button" className="pf-out" onClick={() => { setOpen(false); void customer.logOut(); }}>Sign out</button>
             </>
           ) : (
             <>
               <button role="menuitem" type="button" className="pf-primary" onClick={() => { setOpen(false); customer.openAuth(); }}>Sign in or create account</button>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/account/bookmarks">Bookmarks</Link>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/track">Find an order</Link>
-              <Link role="menuitem" onClick={() => setOpen(false)} href="/checkout">Checkout</Link>
+              <Link role="menuitem" href="/account/bookmarks">Bookmarks</Link>
+              <Link role="menuitem" href="/track">Find an order</Link>
+              <Link role="menuitem" href="/checkout">Checkout</Link>
             </>
           )}
         </div>

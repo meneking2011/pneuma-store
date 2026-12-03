@@ -86,7 +86,12 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
       (items) => setLive(items.map(toProduct)),
       () => setLive([]),
     );
-    return () => stop?.();
+    // If the database never answers (blocked, offline, not created), do not stay on "Loading" forever.
+    const timer = window.setTimeout(() => setLive((cur) => cur ?? []), 6000);
+    return () => {
+      window.clearTimeout(timer);
+      stop?.();
+    };
   }, []);
 
   // Content published from the Control Center (categories, promos, payments, settings, reviews).

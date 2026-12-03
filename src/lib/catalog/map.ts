@@ -1,11 +1,14 @@
 import type { StoreProduct } from "../firebase/products";
 import type { Product } from "./types";
+import { DEMO_PRODUCTS } from "./demo";
 
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : [];
 
 /** Tolerant mapping from a Firestore product document to the storefront Product. */
 export function toProduct(doc: StoreProduct): Product {
+  // A published product that lost its media fields still shows the starter artwork if it is one of the starter products.
+  const base = DEMO_PRODUCTS.find((p) => p.id === doc.id || p.slug === doc.slug);
   return {
     id: doc.id,
     slug: typeof doc.slug === "string" && doc.slug ? doc.slug : doc.id,
@@ -18,11 +21,11 @@ export function toProduct(doc: StoreProduct): Product {
     variants: strings(doc.variants),
     benefits: strings(doc.benefits),
     stock: Number(doc.stock ?? 0) || 0,
-    imageUrl: typeof doc.imageUrl === "string" ? doc.imageUrl : undefined,
-    video: typeof doc.video === "string" ? doc.video : undefined,
+    imageUrl: typeof doc.imageUrl === "string" && doc.imageUrl ? doc.imageUrl : base?.imageUrl,
+    video: typeof doc.video === "string" && doc.video ? doc.video : base?.video,
     videoUrl: typeof doc.videoUrl === "string" && doc.videoUrl ? doc.videoUrl : undefined,
     videoMode: doc.videoMode === "key" ? "key" : doc.videoMode === "matte" ? "matte" : undefined,
-    videoAspect: typeof doc.videoAspect === "number" ? doc.videoAspect : undefined,
+    videoAspect: typeof doc.videoAspect === "number" ? doc.videoAspect : base?.videoAspect,
     hidden: doc.hidden === true,
   };
 }
