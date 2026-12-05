@@ -133,7 +133,7 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 | Cloudinary uploads | Unsigned upload code is configured to use the provided cloud name and preset; live upload not exercised. |
 | Firebase | Environment variables are available. Project rules, auth setup, and live data operations have not been verified in this session. |
 | Payments | Server routes are included. Live provider payments remain untested. PayPal is not built. |
-| GitHub | User requested a direct push to `main`; push status will be recorded after completion. |
+| GitHub | Update 5 and 6 committed and pushed to `main` on 2026-12-05 (commit `81788e4`). |
 
 
 ## 8b. Control Center (admin) — how it works
