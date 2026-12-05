@@ -3,6 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useCustomer } from "./CustomerProvider";
 import Brand from "./Brand";
+import { cleanCode, getRef, setRef } from "@/lib/affiliate/ref";
 
 /** Shown when a shopper presses Checkout (or Sign in). Sign in, create an account, Google, or continue as guest. */
 export default function AuthModal() {
@@ -14,6 +15,10 @@ export default function AuthModal() {
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
   const [busy, setBusy] = useState(false);
+  const [refCode, setRefCode] = useState("");
+  useEffect(() => {
+    if (c.authOpen) setRefCode(getRef());
+  }, [c.authOpen]);
 
   useEffect(() => {
     if (!c.authOpen) return;
@@ -38,7 +43,18 @@ export default function AuthModal() {
     setError("");
     setInfo("");
     if (mode === "reset") setInfo(await c.reset(email));
-    else if (mode === "up") setError((await c.signUp(name, email, password)) ?? "");
+    else if (mode === "up") {
+      if (refCode.trim()) {
+        const j = (await fetch(`/api/affiliate/verify?code=${cleanCode(refCode)}`).then((r) => r.json()).catch(() => ({ valid: false }))) as { valid?: boolean };
+        if (!j.valid) {
+          setError("That referral code is not valid. Check it, or clear the box.");
+          setBusy(false);
+          return;
+        }
+        setRef(refCode);
+      }
+      setError((await c.signUp(name, email, password)) ?? "");
+    }
     else setError((await c.signIn(email, password)) ?? "");
     setBusy(false);
   };
@@ -58,6 +74,7 @@ export default function AuthModal() {
 
         {mode === "up" ? <label>Full name<input value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" /></label> : null}
         <label>Email<input type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" /></label>
+        {mode === "up" ? <label>Referral code (optional)<input value={refCode} onChange={(e) => setRefCode(e.target.value)} placeholder="e.g. AMARA10" autoComplete="off" /></label> : null}
         {mode !== "reset" ? (
           <label>Password<input type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={6} autoComplete={mode === "up" ? "new-password" : "current-password"} /></label>
         ) : null}

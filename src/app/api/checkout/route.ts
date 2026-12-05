@@ -7,6 +7,8 @@ import { deliveryCost, normalizeFreeDelivery } from "@/lib/catalog/delivery";
 import { sendOrderEmail } from "@/lib/server/email";
 import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type StoreSettings } from "@/lib/catalog/live";
 import { DEMO_PRODUCTS } from "@/lib/catalog/demo";
+import { convert } from "@/lib/server/rates";
+import { createPendingReferral, getAffiliateConfig, lookupCode, normCode } from "@/lib/server/affiliate";
 
 /**
  * Creates an order and a payment session.
@@ -24,11 +26,16 @@ type Line = { productId: string; title: string; imageUrl?: string; qty: number; 
 
 const text = (v: unknown, max = 200) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 const fail = (error: string, status = 400) => NextResponse.json({ error }, { status });
+/** Shoppers only ever see a calm message; the real reason goes to the server log (Vercel → Logs). */
+const unavailable = (what: string, detail: unknown, status = 502) => {
+  console.error(`[checkout] ${what}:`, detail);
+  return fail(`${what} is unavailable right now. Please try another payment method, or contact us for assistance.`, status);
+};
 
 export async function POST(req: Request) {
-  if (!hasFirestore()) return fail("Checkout is not connected yet. The site owner needs to finish the Firebase setup.", 503);
+  if (!hasFirestore()) return unavailable("Checkout", "Firebase service account missing", 503);
 
-  let body: { method?: unknown; items?: unknown; customer?: unknown; idToken?: unknown };
+  let body: { method?: unknown; items?: unknown; customer?: unknown; idToken?: unknown; refCode?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -78,10 +85,29 @@ export async function POST(req: Request) {
 
   const subtotal = lines.reduce((s, l) => s + l.price * l.qty, 0);
   const delivery = deliveryCost(normalizeFreeDelivery(settings.freeDelivery), settings.deliveryFee, lines);
-  const total = Math.round((subtotal + delivery) * 100) / 100;
+  let total = Math.round((subtotal + delivery) * 100) / 100;
 
   const enabled = (id: string) => payments.methods.find((m) => m.id === id)?.enabled === true;
   const user = await verifyIdToken(typeof body.idToken === "string" ? body.idToken : undefined);
+
+  // Referral code: verified here, never trusted from the browser.
+  let discount = 0;
+  let discountPct = 0;
+  let ref: { uid: string; name: string; code: string } | null = null;
+  const refCode = normCode(body.refCode);
+  if (refCode) {
+    const cfg = await getAffiliateConfig();
+    const found = cfg.enabled ? await lookupCode(refCode) : null;
+    if (!found) return fail("That referral code is not valid. Check it, or clear the box to continue without one.");
+    const aff = await getDocument(`affiliates/${found.uid}`).catch(() => null);
+    const own = user?.uid === found.uid || (aff && typeof aff.email === "string" && aff.email.toLowerCase() === customer.email.toLowerCase());
+    if (own) return fail("You cannot use your own referral code.");
+    ref = { ...found, code: refCode };
+    discountPct = cfg.buyerDiscount;
+    discount = Math.round(subtotal * discountPct) / 100;
+    total = Math.round((subtotal - discount + delivery) * 100) / 100;
+  }
+  const factor = subtotal > 0 ? (subtotal - discount) / subtotal : 1;
 
   const host = req.headers.get("x-forwarded-host") || req.headers.get("host") || "";
   const origin = (process.env.NEXT_PUBLIC_SITE_URL || (host ? `${req.headers.get("x-forwarded-proto") || "https"}://${host}` : "")).replace(/\/$/, "");
@@ -97,10 +123,21 @@ export async function POST(req: Request) {
   let methodLabel = "";
   const extra: Record<string, unknown> = {};
 
-  if (method === "stripe" || method === "card") {
-    if (!enabled(method)) return fail("That payment method is not available.");
+  // Which provider handles this payment?
+  let provider: "stripe" | "paystack" | "" = "";
+  if (method === "stripe") provider = "stripe";
+  else if (method === "paystack") provider = "paystack";
+  else if (method === "card") {
+    const pref = payments.cardProcessor ?? "auto";
+    if (pref === "stripe" || pref === "paystack") provider = pref;
+    else provider = (await secret("stripe")) ? "stripe" : "paystack";
+  }
+
+  if (provider && !enabled(method)) return fail("That payment method is not available.");
+
+  if (provider === "stripe") {
     const key = await secret("stripe");
-    if (!key) return fail("Stripe is not connected yet. The site owner needs to add the Stripe secret key.", 503);
+    if (!key) return unavailable(method === "card" ? "Card payment" : "Stripe", "Stripe secret key missing", 503);
     const form = new URLSearchParams();
     form.set("mode", "payment");
     form.set("success_url", successUrl);
@@ -116,7 +153,7 @@ export async function POST(req: Request) {
       form.set(`line_items[${i}][price_data][product_data][name]`, name);
       if (image) form.set(`line_items[${i}][price_data][product_data][images][0]`, image);
     };
-    lines.forEach((l, i) => add(i, l.variant ? `${l.title} (${l.variant})` : l.title, l.price, l.qty, abs(l.imageUrl)));
+    lines.forEach((l, i) => add(i, l.variant ? `${l.title} (${l.variant})` : l.title, Math.round(l.price * factor * 100) / 100, l.qty, abs(l.imageUrl)));
     if (delivery > 0) add(lines.length, "Delivery", delivery, 1);
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
@@ -124,30 +161,35 @@ export async function POST(req: Request) {
       body: form,
     });
     const data = (await res.json()) as { url?: string; id?: string; error?: { message?: string } };
-    if (!res.ok || !data.url) return fail(data.error?.message || "Stripe could not start the payment.", 502);
+    if (!res.ok || !data.url) return unavailable(method === "card" ? "Card payment" : "Stripe", data.error?.message ?? res.status);
     url = data.url;
     methodLabel = method === "card" ? "Card (Stripe)" : "Stripe";
     extra.stripeSessionId = data.id;
-  } else if (method === "paystack") {
-    if (!enabled("paystack")) return fail("That payment method is not available.");
+  } else if (provider === "paystack") {
+    const label = method === "card" ? "Card payment" : "Paystack";
     const key = await secret("paystack");
-    if (!key) return fail("Paystack is not connected yet. The site owner needs to add the Paystack secret key.", 503);
+    if (!key) return unavailable(label, "Paystack secret key missing", 503);
+    // Paystack only charges in currencies your account supports (often NGN), so convert from the store currency.
+    const chargeCurrency = (payments.paystackCurrency || "NGN").toUpperCase();
+    const chargeAmount = await convert(total, currency, chargeCurrency);
     const res = await fetch("https://api.paystack.co/transaction/initialize", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ email: customer.email, amount: toMinor(total, currency), currency, reference: orderId, callback_url: successUrl, metadata: { orderId, number } }),
+      body: JSON.stringify({ email: customer.email, amount: toMinor(chargeAmount, chargeCurrency), currency: chargeCurrency, reference: orderId, callback_url: successUrl, metadata: { orderId, number } }),
     });
     const data = (await res.json()) as { status?: boolean; message?: string; data?: { authorization_url?: string } };
-    if (!res.ok || !data.data?.authorization_url) return fail(data.message || "Paystack could not start the payment.", 502);
+    if (!res.ok || !data.data?.authorization_url) return unavailable(label, data.message ?? res.status);
     url = data.data.authorization_url;
-    methodLabel = "Paystack";
+    methodLabel = method === "card" ? "Card (Paystack)" : "Paystack";
     extra.paystackReference = orderId;
+    extra.chargedAmount = chargeAmount;
+    extra.chargedCurrency = chargeCurrency;
   } else if (method === "bank") {
     if (!payments.bank.enabled) return fail("That payment method is not available.");
     url = `${successUrl}&bank=1`;
     methodLabel = "Bank transfer";
   } else if (method === "paypal") {
-    return fail("PayPal is not connected yet. Please choose another payment method.", 501);
+    return unavailable("PayPal", "not built", 501);
   } else {
     return fail("Please choose a payment method.");
   }
@@ -168,6 +210,9 @@ export async function POST(req: Request) {
     imageUrl: first.imageUrl,
     amount: total,
     subtotal,
+    discount,
+    discountPct,
+    refCode: ref?.code ?? null,
     delivery,
     currency,
     method: methodLabel,
@@ -176,6 +221,14 @@ export async function POST(req: Request) {
     history: [{ at: Date.now(), label: "Order placed" }],
     ...extra,
   });
+
+  if (ref) {
+    try {
+      await createPendingReferral({ orderId, uid: ref.uid, code: ref.code, name: ref.name, sellPrice: subtotal - discount, currency });
+    } catch (e) {
+      console.error("[checkout] referral not recorded:", e);
+    }
+  }
 
   if (method === "bank") {
     const storeName = settings.storeName || "Pneuma";

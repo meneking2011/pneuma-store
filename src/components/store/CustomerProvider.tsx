@@ -65,10 +65,10 @@ const errorText = (e: unknown): string => {
   if (code.includes("invalid-email")) return "That email address does not look right.";
   if (code.includes("too-many-requests")) return "Too many attempts. Wait a minute and try again.";
   if (code.includes("popup-blocked")) return "Your browser blocked the Google window. Allow pop-ups and try again.";
-  if (code.includes("operation-not-allowed")) return "This sign-in method is not switched on yet.";
-  if (code.includes("unauthorized-domain")) return "Sign-in is not allowed from this web address yet. The site owner must add it in Firebase → Authentication → Settings → Authorized domains.";
-  if (code.includes("api-key")) return "Sign-in is not set up correctly yet (Firebase keys missing).";
-  return `Something went wrong${code ? ` (${code})` : ""}. Please try again.`;
+  if (code.includes("operation-not-allowed")) return "This sign-in method is unavailable right now. Please try another way, or contact us for assistance.";
+  if (code.includes("unauthorized-domain")) return "Sign-in is unavailable from here right now. Please try again later, or contact us for assistance.";
+  if (code.includes("api-key")) return "Sign-in is unavailable right now. Please try again later, or contact us for assistance.";
+  return "Something went wrong. Please try again, or contact us for assistance.";
 };
 
 export default function CustomerProvider({ children }: { children: ReactNode }) {
@@ -164,7 +164,7 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
 
   const signUp = useCallback(
     async (name: string, email: string, password: string) => {
-      if (!auth) return "Sign-in is not connected yet.";
+      if (!auth) return "Sign-in is unavailable right now. Please try again later, or contact us for assistance.";
       try {
         const cred = await createUserWithEmailAndPassword(auth, email.trim(), password);
         if (name.trim()) {
@@ -183,7 +183,7 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
 
   const signIn = useCallback(
     async (email: string, password: string) => {
-      if (!auth) return "Sign-in is not connected yet.";
+      if (!auth) return "Sign-in is unavailable right now. Please try again later, or contact us for assistance.";
       try {
         await signInWithEmailAndPassword(auth, email.trim(), password);
         finish();
@@ -196,7 +196,7 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
   );
 
   const google = useCallback(async () => {
-    if (!auth) return "Sign-in is not connected yet.";
+    if (!auth) return "Sign-in is unavailable right now. Please try again later, or contact us for assistance.";
     try {
       await signInWithPopup(auth, new GoogleAuthProvider());
       finish();

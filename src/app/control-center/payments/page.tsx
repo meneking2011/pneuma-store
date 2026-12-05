@@ -13,7 +13,6 @@ const SECRET_LABEL: Record<PaymentMethodCfg["id"], string> = {
 
 export default function PaymentsPage() {
   const { draft, edit, privates, editPrivates } = useControl();
-  const [network, setNetwork] = useState("");
   const origin = typeof window !== "undefined" ? window.location.origin : "https://YOUR-SITE";
   if (!draft) return null;
   const pay = draft.payments;
@@ -74,17 +73,25 @@ export default function PaymentsPage() {
         </div>
 
         <div className="cc-card">
-          <h2>Card networks</h2>
-          <p className="cc-muted">Shown when a customer pays by credit or debit card.</p>
-          <div className="cc-actions">
-            {pay.cardNetworks.map((n) => (
-              <span className="cc-pill" key={n}>{n} <button style={{ all: "unset", cursor: "pointer", marginLeft: 6 }} aria-label={`Remove ${n}`} onClick={() => edit((d) => ({ ...d, payments: { ...d.payments, cardNetworks: d.payments.cardNetworks.filter((x) => x !== n) } }))}>×</button></span>
-            ))}
-          </div>
-          <div className="cc-actions">
-            <input className="cc-input" style={{ maxWidth: 220 }} value={network} onChange={(e) => setNetwork(e.target.value)} placeholder="e.g. Discover" />
-            <button className="cc-btn" onClick={() => { const n = network.trim(); if (n && !pay.cardNetworks.includes(n)) edit((d) => ({ ...d, payments: { ...d.payments, cardNetworks: [...d.payments.cardNetworks, n] } })); setNetwork(""); }}>Add</button>
-          </div>
+          <h2>Card payments &amp; Paystack currency</h2>
+          <p className="cc-muted">
+            Customers never type card numbers on your site. They press Pay and enter the card on the provider&apos;s secure page. Choose which provider handles the &quot;Credit / debit card&quot; option.
+          </p>
+          <label className="cc-field">
+            Card payments go through
+            <select value={pay.cardProcessor ?? "auto"} onChange={(e) => edit((d) => ({ ...d, payments: { ...d.payments, cardProcessor: e.target.value as "auto" | "stripe" | "paystack" } }))}>
+              <option value="auto">Automatic (Stripe if its key is saved, otherwise Paystack)</option>
+              <option value="paystack">Paystack</option>
+              <option value="stripe">Stripe</option>
+            </select>
+          </label>
+          <label className="cc-field">
+            Paystack charges in
+            <select value={pay.paystackCurrency ?? "NGN"} onChange={(e) => edit((d) => ({ ...d, payments: { ...d.payments, paystackCurrency: e.target.value } }))}>
+              {["NGN", "GHS", "ZAR", "KES", "USD"].map((c) => <option key={c}>{c}</option>)}
+            </select>
+          </label>
+          <p className="cc-muted">Your prices stay in USD. At payment time they are converted to this currency. If Paystack says &quot;currency not supported&quot;, pick the currency your Paystack account was created for (Nigeria = NGN).</p>
         </div>
       </div>
     </>

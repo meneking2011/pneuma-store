@@ -61,6 +61,7 @@ export default function SiteHeader() {
               <Link href="/account">My account</Link>
               <Link href="/account/orders">Orders &amp; tracking</Link>
               <Link href="/account/bookmarks">Bookmarks</Link>
+              <Link href="/affiliate">Earn as an affiliate</Link>
               <button type="button" className="mm-out" onClick={() => { setMenu(false); void customer.logOut(); }}>Sign out</button>
             </>
           ) : (

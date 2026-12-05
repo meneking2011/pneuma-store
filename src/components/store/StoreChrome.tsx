@@ -9,6 +9,7 @@ import CartDrawer from "./CartDrawer";
 import PromoBar from "./PromoBar";
 import AnalyticsTracker from "./AnalyticsTracker";
 import AuthModal from "./AuthModal";
+import RefCapture from "./RefCapture";
 
 /** Storefront frame. The Control Center (/control-center) gets none of it. */
 export default function StoreChrome({ children }: { children: ReactNode }) {
@@ -24,6 +25,7 @@ export default function StoreChrome({ children }: { children: ReactNode }) {
       <CartDrawer />
       <AuthModal />
       <AnalyticsTracker />
+      <RefCapture />
     </>
   );
 }

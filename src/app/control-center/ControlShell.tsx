@@ -16,6 +16,7 @@ const NAV: { href: string; label: string; icon: string }[] = [
   { href: "/control-center/customers", label: "Customers", icon: "☺" },
   { href: "/control-center/analytics", label: "Analytics", icon: "▲" },
   { href: "/control-center/marketing", label: "Marketing", icon: "✦" },
+  { href: "/control-center/affiliates", label: "Affiliates", icon: "❖" },
   { href: "/control-center/reviews", label: "Reviews", icon: "★" },
   { href: "/control-center/payments", label: "Payments", icon: "◉" },
   { href: "/control-center/settings", label: "Settings", icon: "⚙" },

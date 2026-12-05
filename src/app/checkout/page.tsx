@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import { cleanCode, getRef, setRef } from "@/lib/affiliate/ref";
 import { useStore } from "@/components/store/StoreProvider";
 import { useCustomer } from "@/components/store/CustomerProvider";
 import { auth } from "@/lib/firebase/client";
@@ -19,19 +20,45 @@ export default function CheckoutPage() {
     ...payments.methods.filter((m) => m.enabled).map((m) => ({ id: m.id as string, label: m.label, hint: m.instructions })),
     ...(payments.bank.enabled ? [{ id: "bank", label: "Bank transfer", hint: "Pay by sending a transfer from your bank." }] : []),
   ];
-  const NETWORKS = payments.cardNetworks;
   const [chosen, setMethod] = useState<string>("");
   const method = methods.some((m) => m.id === chosen) ? chosen : (methods[0]?.id ?? "");
-  const [pickedNetwork, setNetwork] = useState("");
-  const network = NETWORKS.includes(pickedNetwork) ? pickedNetwork : (NETWORKS[0] ?? "");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+  const [refInput, setRefInput] = useState("");
+  const [refInfo, setRefInfo] = useState<{ valid: boolean; discount?: number; name?: string } | null>(null);
+  const [refBusy, setRefBusy] = useState(false);
+
+  const verifyRef = async (code: string) => {
+    const c = cleanCode(code);
+    if (!c) {
+      setRefInfo(null);
+      setRef("");
+      return;
+    }
+    setRefBusy(true);
+    try {
+      const j = (await (await fetch(`/api/affiliate/verify?code=${c}`)).json()) as { valid: boolean; discount?: number; name?: string };
+      setRefInfo(j);
+      if (j.valid) setRef(c);
+    } catch {
+      setRefInfo({ valid: false });
+    }
+    setRefBusy(false);
+  };
+  useEffect(() => {
+    const saved = getRef();
+    if (saved) {
+      setRefInput(saved);
+      void verifyRef(saved);
+    }
+  }, []);
 
   const rows = lines.flatMap((line) => {
     const product = products.find((p) => p.id === line.productId);
     return product ? [{ line, product }] : [];
   });
   const subtotal = rows.reduce((s, r) => s + r.product.price * r.line.qty, 0);
+  const discountAmt = refInfo?.valid ? Math.round(subtotal * (refInfo.discount ?? 0)) / 100 : 0;
   const delivery = deliveryCost(STORE.freeDelivery, STORE.deliveryFee, rows.map((r) => ({ productId: r.product.id, qty: r.line.qty, price: r.product.price })));
 
   if (count > 0 && customerAccount.ready && !customerAccount.user && !customerAccount.guest) {
@@ -74,17 +101,17 @@ export default function CheckoutPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           method,
-          network: method === "card" ? network : undefined,
           customer,
           idToken,
+          refCode: refInfo?.valid ? cleanCode(refInput) : undefined,
           items: rows.map((r) => ({ productId: r.line.productId, variant: r.line.variant, qty: r.line.qty })),
         }),
       });
       const data: { url?: string; error?: string } = await res.json().catch(() => ({}));
-      if (!res.ok || !data.url) throw new Error(data.error || "Could not start payment");
+      if (!res.ok || !data.url) throw new Error(data.error || "Payment is unavailable right now. Please try again, or contact us for assistance.");
       window.location.assign(data.url);
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Could not start payment");
+      setMessage(err instanceof Error ? err.message : "Payment is unavailable right now. Please try again, or contact us for assistance.");
       setBusy(false);
     }
   };
@@ -119,6 +146,19 @@ export default function CheckoutPage() {
           </fieldset>
 
           <fieldset className="glass co-box">
+            <legend>Referral code</legend>
+            <div className="co-ref">
+              <span>{customerAccount.user ? "Have a referral code from a friend?" : "Shopping as a guest? If a friend invited you, enter their referral code to get a discount."}</span>
+              <div className="co-ref-row">
+                <input value={refInput} onChange={(e) => { setRefInput(e.target.value); setRefInfo(null); }} placeholder="e.g. AMARA10" autoComplete="off" />
+                <button type="button" className="btn-glass" disabled={refBusy || !refInput.trim()} onClick={() => verifyRef(refInput)}>{refBusy ? "Checking…" : "Apply"}</button>
+              </div>
+              {refInfo?.valid ? <span>✓ Code accepted: {refInfo.discount}% off{refInfo.name ? ` (from ${refInfo.name})` : ""}.</span> : null}
+              {refInfo && !refInfo.valid ? <span className="aff-error">That code is not valid. Check it, or clear the box.</span> : null}
+            </div>
+          </fieldset>
+
+          <fieldset className="glass co-box">
             <legend>Payment</legend>
             <div className="pay-methods" role="radiogroup" aria-label="Payment method">
               {methods.map((m) => (
@@ -131,14 +171,10 @@ export default function CheckoutPage() {
                 </label>
               ))}
             </div>
-            {method === "card" && NETWORKS.length > 0 ? (
-              <div className="pay-networks" role="radiogroup" aria-label="Card network">
-                {NETWORKS.map((n) => (
-                  <button type="button" key={n} role="radio" aria-checked={network === n} data-on={network === n} onClick={() => setNetwork(n)}>
-                    {n}
-                  </button>
-                ))}
-              </div>
+            {method === "card" || method === "stripe" || method === "paystack" ? (
+              <p className="co-secure">
+                <b>Card details are entered on your payment provider\u2019s secure page</b> after you press the button. We never see or store your card number.
+              </p>
             ) : null}
             {method === "bank" ? (
               <div className="co-bank">
@@ -169,11 +205,12 @@ export default function CheckoutPage() {
             </div>
           ))}
           <div className="co-line"><span>Subtotal</span><b>{formatMoney(subtotal)}</b></div>
+          {discountAmt > 0 ? <div className="co-line"><span>Referral discount ({refInfo?.discount}%)</span><b>-{formatMoney(discountAmt)}</b></div> : null}
           <div className="co-line"><span>Delivery</span><b>{delivery === 0 ? "Free" : formatMoney(delivery)}</b></div>
-          <div className="co-line co-total"><span>Total</span><b>{formatMoney(subtotal + delivery)}</b></div>
-          {converted ? <p className="co-note">Prices are shown in your chosen currency for reference. You are charged {formatBase(subtotal + delivery)} (the store currency, {STORE.currency}); your bank converts it.</p> : null}
+          <div className="co-line co-total"><span>Total</span><b>{formatMoney(subtotal - discountAmt + delivery)}</b></div>
+          {converted ? <p className="co-note">Prices are shown in your chosen currency for reference. You are charged {formatBase(subtotal - discountAmt + delivery)} (the store currency, {STORE.currency}); your bank converts it.</p> : null}
           <button type="submit" className="btn-glass btn-strong btn-wide" disabled={busy}>
-            {busy ? "Starting payment…" : `Pay ${formatMoney(subtotal + delivery)}`}
+            {busy ? "Starting payment…" : `Pay ${formatMoney(subtotal - discountAmt + delivery)}`}
           </button>
           {message ? <p className="co-msg" role="alert">{message}</p> : null}
         </aside>

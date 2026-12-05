@@ -414,14 +414,7 @@ body.has-promo .site-nav { top: 46px; }
   .nav-actions { gap: 5px; }
   .nav-menu-btn, .cur-face, .site-nav .bag { padding: 0 10px; font-size: 12px; }
 }
-@media (max-width: 340px) {
-  .site-nav { gap: 5px; padding-left: 7px; padding-right: 7px; }
-  .brand-logo { gap: 6px; }
-  .brand-name { font-size: 11px; letter-spacing: 0.08em; }
-  .brand-sub { font-size: 7px; letter-spacing: 0.18em; }
-  .nav-actions { gap: 4px; }
-  .nav-menu-btn, .cur-face, .site-nav .bag { padding: 0 8px; font-size: 11px; }
-}
+@media (max-width: 340px) { .brand-sub { display: none; } }
 
 /* Page rhythm: same gutter and section gap everywhere */
 .inner, .home-feat, .home-cols, .site-foot { width: min(var(--wrap), calc(100% - 2 * var(--gut))); }
@@ -449,3 +442,33 @@ body.has-promo .site-nav { top: 46px; }
   .pdp-canvas { min-height: 320px; }
 }
 @media (min-width: 1500px) { :root { --wrap: 1200px; } }
+.co-secure { margin: 10px 0 0; padding: 12px 14px; border-radius: 12px; font-size: 13px; line-height: 1.5; background: rgba(34, 211, 238, 0.08); border: 1px solid rgba(34, 211, 238, 0.3); }
+
+/* Affiliates */
+.aff-card { max-width: 760px; margin: 0 auto 18px; padding: 24px; border-radius: 20px; display: grid; gap: 12px; }
+.aff-card h1 { margin: 0; font-size: clamp(24px, 5vw, 36px); }
+.aff-card h2 { margin: 0; font-size: 20px; }
+.aff-kicker { margin: 0; letter-spacing: 0.14em; text-transform: uppercase; font-size: 12px; opacity: 0.75; }
+.aff-muted { margin: 0; font-size: 13px; opacity: 0.75; word-break: break-all; }
+.aff-code { font-size: clamp(28px, 7vw, 44px); font-weight: 700; letter-spacing: 0.12em; padding: 12px 18px; border: 1px dashed rgba(34, 211, 238, 0.6); border-radius: 14px; text-align: center; }
+.aff-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.aff-list { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+.aff-form { display: grid; gap: 12px; }
+.aff-form label { display: grid; gap: 4px; font-size: 13px; }
+.aff-form input, .aff-form select { padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; }
+.aff-error { color: #fca5a5; margin: 0; }
+.aff-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+.aff-stats div { padding: 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); display: grid; gap: 2px; }
+.aff-stats b { font-size: 20px; }
+.aff-stats span { font-size: 12px; opacity: 0.75; }
+.aff-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.aff-table th, .aff-table td { text-align: left; padding: 8px 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.1); white-space: nowrap; }
+.aff-table td[data-s="paid"] { color: #86efac; }
+.aff-table td[data-s="unpaid"] { color: #fde68a; }
+.aff-table td[data-s="cancelled"] { opacity: 0.5; }
+.aff-board { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.aff-board li { display: grid; grid-template-columns: 44px 1fr auto auto; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.06); }
+.aff-board li:nth-child(1) { background: rgba(250, 204, 21, 0.16); }
+.co-ref { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; }
+.co-ref .co-ref-row { display: flex; gap: 8px; }
+.co-ref input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; text-transform: uppercase; }

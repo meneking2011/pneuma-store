@@ -11,7 +11,7 @@ const norm = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase().rep
  * Returns only what a customer needs to follow the order (no payment details).
  */
 export async function POST(req: Request) {
-  if (!hasFirestore()) return NextResponse.json({ error: "Order lookup is not connected yet." }, { status: 503 });
+  if (!hasFirestore()) return NextResponse.json({ error: "Order lookup is unavailable right now. Please contact us for assistance." }, { status: 503 });
   let body: { order?: unknown; proof?: unknown };
   try {
     body = await req.json();

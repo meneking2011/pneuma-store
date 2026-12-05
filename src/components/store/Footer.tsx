@@ -7,6 +7,7 @@ export default function Footer() {
       <nav aria-label="Footer">
         <Link href="/shop">Shop</Link>
         <Link href="/checkout">Checkout</Link>
+        <Link href="/affiliate">Affiliates</Link>
       </nav>
     </footer>
   );

@@ -11,10 +11,11 @@ import {
   type User,
 } from "firebase/auth";
 import { collection, doc, getDoc, getDocs, setDoc, writeBatch, type WriteBatch } from "firebase/firestore";
-import { auth, db, isFirebaseConfigured } from "../firebase/client";
+import { auth, db, isFirebaseConfigured } from "../firebase/controlClient";
 import { useStore } from "../../components/store/StoreProvider";
 import { DEFAULT_SETTINGS } from "../catalog/live";
 import { STORE } from "../catalog/settings";
+import { mergeAffiliate } from "../affiliate/config";
 import type { Draft, Privates } from "./types";
 import { OWNER_EMAIL, isOwnerEmail } from "./owner";
 
@@ -60,6 +61,7 @@ export function useControl(): Ctx {
 }
 
 const LOCAL_KEY = "pneuma.cc.draft.v1";
+const withDefaults = (d: Draft): Draft => ({ ...d, affiliate: mergeAffiliate((d as Partial<Draft>).affiliate) });
 const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const EMPTY_PRIVATES: Privates = { sources: {}, secrets: {} };
 
@@ -131,6 +133,7 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
       payments: clean(store.payments),
       settings: { ...DEFAULT_SETTINGS, currency: STORE.currency, deliveryFee: STORE.deliveryFee, freeDelivery: STORE.freeDelivery },
       reviews: clean(store.reviews),
+      affiliate: mergeAffiliate(undefined),
     });
 
     (async () => {
@@ -153,28 +156,28 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
             void updatedAt;
             // A newer local copy (edits made while offline or before saving finished) wins.
             if (local && local.unpublished && local.draft) {
-              setDraft(local.draft);
+              setDraft(withDefaults(local.draft));
               setUnpublished(true);
               dirtyRef.current = true;
               setSaveState("saving");
             } else {
-              setDraft(rest as Draft);
+              setDraft(withDefaults(rest as Draft));
               setUnpublished(Boolean(dirty));
             }
             setLastPublished(typeof publishedAt === "number" ? publishedAt : null);
           } else {
-            setDraft(local?.draft ?? seed());
+            setDraft(local?.draft ? withDefaults(local.draft) : seed());
             setUnpublished(local?.unpublished ?? store.isDemo);
             dirtyRef.current = true; // write the first draft to Firestore
           }
         } catch {
-          setDraft(local?.draft ?? seed());
+          setDraft(local?.draft ? withDefaults(local.draft) : seed());
           setUnpublished(true);
           setSaveError("Could not read the saved draft from Firestore. Showing the copy saved in this browser.");
           setSaveState("error");
         }
       } else {
-        setDraft(local?.draft ?? seed());
+        setDraft(local?.draft ? withDefaults(local.draft) : seed());
         setPrivates(local?.privates ?? EMPTY_PRIVATES);
         setUnpublished(local?.unpublished ?? true);
       }
@@ -185,7 +188,7 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
   const persist = useCallback(
     async (d: Draft, p: Privates, dirty: boolean) => {
       try {
-        localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d, privates: p, unpublished: dirty } satisfies LocalSnapshot));
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d, privates: { ...p, secrets: {} }, unpublished: dirty } satisfies LocalSnapshot));
       } catch {
         /* storage full or blocked; Firestore is the real copy */
       }
@@ -218,6 +221,16 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
   const schedule = useCallback(() => {
     setSaveState("saving");
     dirtyRef.current = true;
+    // Write to the browser straight away, so a crash or closed tab within the 700 ms wait loses nothing.
+    queueMicrotask(() => {
+      const { draft: d0, privates: p0, unpublished: u0 } = latest.current;
+      if (!d0) return;
+      try {
+        localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d0, privates: { ...p0, secrets: {} }, unpublished: u0 } satisfies LocalSnapshot));
+      } catch {
+        /* ignore */
+      }
+    });
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => {
       const { draft: d, privates: p, unpublished: u } = latest.current;
@@ -238,15 +251,31 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
       const { draft: d, privates: p, unpublished: u } = latest.current;
       if (d && dirtyRef.current) {
         try {
-          localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d, privates: p, unpublished: u } satisfies LocalSnapshot));
+          localStorage.setItem(LOCAL_KEY, JSON.stringify({ draft: d, privates: { ...p, secrets: {} }, unpublished: u } satisfies LocalSnapshot));
         } catch {
           /* ignore */
         }
         void persist(d, p, u);
       }
     };
+    const onHide = () => {
+      if (document.visibilityState === "hidden") flush();
+    };
+    const warn = (e: BeforeUnloadEvent) => {
+      if (dirtyRef.current) {
+        flush();
+        e.preventDefault();
+        e.returnValue = "";
+      }
+    };
     window.addEventListener("pagehide", flush);
-    return () => window.removeEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", onHide);
+    window.addEventListener("beforeunload", warn);
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", onHide);
+      window.removeEventListener("beforeunload", warn);
+    };
   }, [persist]);
 
   const edit = useCallback(
@@ -363,6 +392,7 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
           payments: clean(d.payments),
           settings: clean(d.settings),
           reviews: clean(d.reviews),
+          affiliate: clean(mergeAffiliate(d.affiliate)),
           publishedAt,
         }),
       );

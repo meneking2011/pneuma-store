@@ -61,6 +61,26 @@ service cloud.firestore {
       allow write: if isAdmin();
     }
 
+    // Affiliates. Records are created and updated by the server only (service account).
+    // An affiliate can read their own record and referrals; the payout account is written by the affiliate and read by them and the owner.
+    match /affiliates/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow write: if false;
+    }
+    match /referrals/{id} {
+      allow read: if request.auth != null && resource.data.affiliateUid == request.auth.uid;
+      allow write: if false;
+    }
+    match /affiliate_payout/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['uid', 'name', 'email', 'accountName', 'accountNumber', 'bank', 'country', 'routingNumber', 'swiftIban', 'note', 'confirmedAt', 'updatedAt'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.accountNumber is string && request.resource.data.accountNumber.size() <= 60;
+      allow delete: if false;
+    }
+    // affiliate_codes: server only (admin through the catch-all below).
+
     // Control Center drafts, private data (source URLs, payment secrets), orders, customers, settings: admin only.
     match /{document=**} {
       allow read, write: if isAdmin();

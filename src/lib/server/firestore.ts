@@ -70,3 +70,51 @@ export async function updateDocument(path: string, data: Record<string, unknown>
   });
   if (!res.ok) throw new Error(`Firestore update failed (${res.status})`);
 }
+
+type Filter = { field: string; op?: "EQUAL" | "IN" | "GREATER_THAN_OR_EQUAL"; value: unknown };
+
+/** Simple query: documents of a collection matching all filters. Returns each with its id. */
+export async function queryDocuments(collection: string, filters: Filter[] = [], max = 1000): Promise<Array<Record<string, unknown> & { _id: string }>> {
+  const parts = filters.map((f) => ({
+    fieldFilter: {
+      field: { fieldPath: f.field },
+      op: f.op ?? "EQUAL",
+      value: f.op === "IN" ? { arrayValue: { values: (f.value as unknown[]).map(encode) } } : encode(f.value),
+    },
+  }));
+  const where = parts.length === 0 ? undefined : parts.length === 1 ? parts[0] : { compositeFilter: { op: "AND", filters: parts } };
+  const res = await fetch(`${base()}:runQuery`, {
+    method: "POST",
+    headers: await authHeaders(),
+    body: JSON.stringify({ structuredQuery: { from: [{ collectionId: collection }], where, limit: max } }),
+    cache: "no-store",
+  });
+  if (!res.ok) throw new Error(`Firestore query failed (${res.status})`);
+  const rows = (await res.json()) as Array<{ document?: { name: string; fields?: Record<string, FsValue> } }>;
+  return rows.flatMap((r) => (r.document ? [{ _id: r.document.name.split("/").pop() as string, ...decodeFields(r.document.fields ?? {}) }] : []));
+}
+
+/** Atomically adds to number fields (safe when two things happen at once). */
+export async function incrementFields(path: string, amounts: Record<string, number>): Promise<void> {
+  const sa = serviceAccount();
+  if (!sa) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set");
+  const name = `projects/${sa.project_id}/databases/(default)/documents/${path}`;
+  const res = await fetch(`https://firestore.googleapis.com/v1/projects/${sa.project_id}/databases/(default)/documents:commit`, {
+    method: "POST",
+    headers: await authHeaders(),
+    body: JSON.stringify({
+      writes: [
+        {
+          transform: {
+            document: name,
+            fieldTransforms: Object.entries(amounts).map(([fieldPath, n]) => ({
+              fieldPath,
+              increment: Number.isInteger(n) ? { integerValue: String(n) } : { doubleValue: n },
+            })),
+          },
+        },
+      ],
+    }),
+  });
+  if (!res.ok) throw new Error(`Firestore increment failed (${res.status})`);
+}

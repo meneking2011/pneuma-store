@@ -63,6 +63,7 @@ export default function ProfileMenu() {
               <Link role="menuitem" href="/account">My account</Link>
               <Link role="menuitem" href="/account/orders">Orders &amp; tracking</Link>
               <Link role="menuitem" href="/account/bookmarks">Bookmarks</Link>
+              <Link role="menuitem" href="/affiliate">Earn as an affiliate</Link>
               <Link role="menuitem" href="/checkout">Checkout</Link>
               <Link role="menuitem" href="/track">Find an order</Link>
               <button role="menuitem" type="button" className="pf-out" onClick={() => { setOpen(false); void customer.logOut(); }}>Sign out</button>

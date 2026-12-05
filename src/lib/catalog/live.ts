@@ -39,6 +39,10 @@ export type PaymentsConfig = {
   methods: PaymentMethodCfg[];
   bank: BankTransfer;
   cardNetworks: string[];
+  /** Who handles the "Credit / debit card" option: auto = Stripe if its key exists, otherwise Paystack. */
+  cardProcessor?: "auto" | "stripe" | "paystack";
+  /** Currency Paystack charges in (your Paystack account must support it). Prices are converted from the store currency. */
+  paystackCurrency?: string;
 };
 
 export type StoreSettings = {
@@ -61,7 +65,7 @@ export type LiveContent = {
 
 export const DEFAULT_PAYMENTS: PaymentsConfig = {
   methods: [
-    { id: "card", label: "Credit / debit card", enabled: true, instructions: "Pick your card network, then enter the card on the secure form.", publicKey: "" },
+    { id: "card", label: "Credit / debit card", enabled: true, instructions: "Pay with a Visa, Mastercard or Verve card on the provider\u2019s secure page.", publicKey: "" },
     { id: "stripe", label: "Stripe", enabled: true, instructions: "Pay with Stripe, including Apple Pay and Google Pay.", publicKey: "" },
     { id: "paystack", label: "Paystack", enabled: true, instructions: "Pay with Paystack: card, bank or transfer.", publicKey: "" },
     { id: "paypal", label: "PayPal", enabled: true, instructions: "Pay from your PayPal balance or linked account.", publicKey: "" },
@@ -76,6 +80,8 @@ export const DEFAULT_PAYMENTS: PaymentsConfig = {
     instructions: "Transfer the exact total and use your order number as the reference. We confirm by email.",
   },
   cardNetworks: ["Visa", "Mastercard", "Verve", "American Express", "Other"],
+  cardProcessor: "auto",
+  paystackCurrency: "NGN",
 };
 
 export const DEFAULT_SETTINGS: StoreSettings = {

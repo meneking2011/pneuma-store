@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { useControl } from "@/lib/control/ControlProvider";
 import { newId } from "@/lib/control/types";
+import { mergeAffiliate, type AffiliateConfig } from "@/lib/affiliate/config";
 import { formatCountdown, remainingMs, type Promo } from "@/lib/catalog/live";
 
 const toLocalInput = (iso?: string) => {
@@ -26,6 +27,8 @@ export default function MarketingPage() {
   }, []);
   if (!draft) return null;
 
+  const aff = mergeAffiliate(draft.affiliate);
+  const setAff = (patch: Partial<AffiliateConfig>) => edit((d) => ({ ...d, affiliate: { ...mergeAffiliate(d.affiliate), ...patch } }));
   const update = (id: string, patch: Partial<Promo>) => edit((d) => ({ ...d, promos: d.promos.map((p) => (p.id === id ? { ...p, ...patch } : p)) }));
   const setMode = (p: Promo, mode: Mode) => {
     if (mode === "none") update(p.id, { loop: false, countdownTo: undefined });
@@ -41,6 +44,36 @@ export default function MarketingPage() {
       </div>
       <p className="cc-muted">Messages appear in a banner at the top of the store. Add a countdown for a sale, or loop it so it restarts by itself (for example every 24 hours). With several active messages, they rotate.</p>
 
+
+      <div className="cc-card" style={{ marginTop: 18 }}>
+        <h2>Affiliate programme</h2>
+        <p className="cc-muted">Affiliates share a code. The buyer gets a discount, the affiliate earns a commission on every PAID order (never on cancelled or refunded ones). Percentages are of the sale after the buyer discount. Press Publish to make changes live.</p>
+        <label className="cc-check"><input type="checkbox" checked={aff.enabled} onChange={(e) => setAff({ enabled: e.target.checked })} /> <b>Programme is open</b></label>
+        <div className="cc-row">
+          <label className="cc-field">Standard commission (%)<input type="number" min={0} max={90} value={aff.baseRate} onChange={(e) => setAff({ baseRate: Number(e.target.value) })} /></label>
+          <label className="cc-field">Buyer discount (%)<input type="number" min={0} max={60} value={aff.buyerDiscount} onChange={(e) => setAff({ buyerDiscount: Number(e.target.value) })} /></label>
+        </div>
+        <div className="cc-row">
+          <label className="cc-field">Milestone: paid sales needed<input type="number" min={0} value={aff.milestoneSales} onChange={(e) => setAff({ milestoneSales: Number(e.target.value) })} /></label>
+          <label className="cc-field">Milestone commission (%)<input type="number" min={0} max={90} value={aff.milestoneRate} onChange={(e) => setAff({ milestoneRate: Number(e.target.value) })} /></label>
+        </div>
+        <h3 style={{ margin: "14px 0 6px" }}>Leaderboard rewards</h3>
+        <p className="cc-muted">Top affiliates earn a higher rate while they hold that rank. Everyone else gets the standard or milestone rate. An affiliate always gets the best rate that applies to them.</p>
+        <div className="cc-row">
+          {aff.tiers.map((t, i) => (
+            <label className="cc-field" key={i}>Rank {i + 1} (%)
+              <input type="number" min={0} max={90} value={t} onChange={(e) => setAff({ tiers: aff.tiers.map((x, j) => (j === i ? Number(e.target.value) : x)) })} />
+            </label>
+          ))}
+        </div>
+        <div className="cc-actions">
+          <button className="cc-btn" onClick={() => setAff({ tiers: [...aff.tiers, aff.baseRate] })}>+ Add a rank</button>
+          {aff.tiers.length > 0 ? <button className="cc-btn" onClick={() => setAff({ tiers: aff.tiers.slice(0, -1) })}>Remove last rank</button> : null}
+        </div>
+        <label className="cc-field">Ranking looks at the last (days, 0 = all time)<input type="number" min={0} value={aff.periodDays} onChange={(e) => setAff({ periodDays: Number(e.target.value) })} /></label>
+      </div>
+
+      <h2 style={{ margin: "22px 0 8px" }}>Banner messages</h2>
       <div className="cc-list">
         {draft.promos.length === 0 ? <div className="cc-card cc-muted">No messages yet.</div> : null}
         {draft.promos.map((p) => {

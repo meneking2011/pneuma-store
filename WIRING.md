@@ -45,12 +45,28 @@ Then redeploy production and report whether the build passed. If it failed, show
 - The ready-to-paste prompt for Vercel's AI / V0 is now `V0-FIREBASE-PROMPT.md` (every Firebase touchpoint listed).
 - Free delivery is set in Control Center → Settings (nothing is free by default).
 
-## Session 5: Google sign-in, service account, and hosting
+## Session 5: service account, Google sign-in, caching, hosting
 
-**Google sign-in:** the shopper and Control Center UI already include Google sign-in. In Firebase Console → Authentication → Sign-in method, enable Google; under Authentication → Settings → Authorized domains, add `pneuma-store-delta.vercel.app` and any custom domain.
+**Service account (makes checkout, order lookup, emails, webhooks work):**
+1. Firebase console → gear icon → Project settings → Service accounts → Generate new private key → a .json file downloads.
+2. Vercel → project → Settings → Environment Variables → add `FIREBASE_SERVICE_ACCOUNT`. Paste the ENTIRE contents of the .json file (or its base64). Mark it Sensitive. All environments.
+3. Redeploy. "Firebase is not connected" disappears once this is set. Never commit the .json file.
 
-**Service account:** in Firebase Console → Project settings → Service accounts, generate a private key. If a key has ever been pasted into chat or committed, revoke it and generate a fresh one. Add the replacement as `FIREBASE_SERVICE_ACCOUNT` in Vercel → Settings → Environment Variables, mark it Sensitive, and enable it for the required environments. Redeploy. Never put the JSON in GitHub or paste it in chat.
+**Google sign-in says it is not enabled even though it is:** the usual cause is a missing authorized domain. Firebase → Authentication → Settings → Authorized domains → Add domain: `pneuma-store-delta.vercel.app` (and any custom domain). The site now shows the exact fix in the error message.
 
-**Hosting:** the full Next.js app uses server routes and dynamic rendering, so Firebase Hosting on the free tier cannot run it directly. `pneuma-store.web.app` currently redirects visitors to the Vercel app. Stripe and Paystack webhook URLs must point directly to the Vercel domain.
+**Caching:** `vercel.json` sets browser cache headers for `/media`, `/brand` and icons. Next.js already caches built JS/CSS (`/_next/static`) for a year.
 
-**Storage:** upload UI, Firebase Storage client code, and `storage.rules` are in the repository. Activating a Firebase Storage bucket requires Blaze billing; do not enable it without the owner approving that plan change.
+**Hosting without a card:** see the chat answer; Vercel stays the primary host. `pneuma-store.web.app` only redirects to it.
+
+## Free uploads for product images/videos (fixes `storage/unknown`)
+Firebase Storage now needs the paid Blaze plan, so on a free project uploads fail with `storage/unknown`. Use Cloudinary (free, no card):
+1. Sign up at cloudinary.com → copy your **Cloud name** from the dashboard.
+2. Settings → Upload → **Add upload preset** → Signing mode **Unsigned** → Save, copy its name.
+3. In Vercel → Project → Settings → Environment Variables add `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME` and `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET`, then Redeploy.
+You can always paste an image/video link instead of uploading.
+
+## Card payments through Paystack
+Control Center → Payments → "Card payments & Paystack currency". Prices stay in USD; Paystack is charged in the currency you pick (NGN for a Nigerian account) using live rates.
+
+## Separate Control Center login
+The Control Center signs in with its own session (a second Firebase app), so shop sign-ins and Control Center sign-ins no longer affect each other.

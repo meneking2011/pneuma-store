@@ -129,15 +129,11 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 
 | Area | State |
 |---|---|
-| Storefront pages, hero, shop, product, cart drawer, checkout UI | Supplied archive applied. Production build and TypeScript check pass; browser verification pending. |
-| Product-video shader (`AlphaVideo`) | Previously verified in headless Chromium with the pillow clip; not re-verified in this session. |
-| Backdrop aurora shader | Previously verified visually; not re-verified in this session. |
-| TypeScript and production build | `pnpm run typecheck` and `pnpm run build` pass. Lint currently reports existing purity, effect-state, and JSX-escaping issues. |
-| Scroll-dive section (R3F) | Included in successful production build; browser verification pending. Copy still describes a pillow's layers. |
-| Firebase | Code and rules included; Firebase CLI authorization and project setup are pending. |
-| Payments | Server routes included. **Untested** until Firebase service account and provider keys are configured. PayPal not built. |
-| Control Center (admin) | Included in successful production build. Needs Firebase setup and owner account verification. Import and polished sign-in not built. |
-| GitHub | Changes prepared for the explicitly requested `main` push; push not yet completed. |
+| Storefront, checkout, affiliates, and Control Center | TypeScript check and production build passed after applying updates 5 and 6. Browser flow verification remains pending. |
+| Cloudinary uploads | Unsigned upload code is configured to use the provided cloud name and preset; live upload not exercised. |
+| Firebase | Environment variables are available. Project rules, auth setup, and live data operations have not been verified in this session. |
+| Payments | Server routes are included. Live provider payments remain untested. PayPal is not built. |
+| GitHub | User requested a direct push to `main`; push status will be recorded after completion. |
 
 
 ## 8b. Control Center (admin) — how it works
@@ -236,9 +232,6 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 
 ## 14. Change log
 
-- 2026-12-02 (v0): merged the supplied session-5 responsive header/brand and Control Center refinements, clearer Google-auth diagnostics, Vercel media cache rules, and the supplied media files (already tracked); preserved the Firebase-to-Vercel redirect and excluded the exposed service-account key.
-
-- 2026-11-30 (v0): applied the supplied archive and separate updated MASTER; preserved package and framework config; removed the requested obsolete helper and DemoNotice. Fixed the archive's RGB-encoded favicon by rebuilding its ICO payload as RGBA after the first build rejected it. `pnpm run typecheck` and `pnpm run build` pass; lint still reports unrelated-to-build issues. Firebase authorization/setup and browser verification remain pending.
 - 2026-11-30 (Claude, session 4): currency auto-detect + header dropdown; owner-set free-delivery rules; Order ID + Tracking ID, `/track`, Resend emails with logo; owner-only order-status route; demo values removed from Control Center; deeper/glassier/larger hero Add to cart; lazy-loaded dive; `V0-FIREBASE-PROMPT.md`. Unbuilt, untested.
 
 - 2026-11-29 (Claude, session 3): Pneumora logo + favicons + Brand component; owner-only Control Center login (email/password, Google, reset; rules hardened); Save-now button, uploads always enabled; shopper accounts (modal at Checkout, Google, guest, profile, bookmarks, order tracking); server payments (`/api/checkout`, Stripe + Paystack webhooks, bank transfer, order tracking editor in admin); `WIRING.md` added with the prompt for Vercel. Unbuilt.
@@ -247,3 +240,13 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 - 2026-11-29 (Claude): global-store rewrite, video hero, `AlphaVideo`, new pages, checkout UI, new `store.css`, media added, MASTER.md rewritten, `tools/cutout.py` added. Unbuilt.
 - 2026-11-27 (Claude): scroll-dive, Lenis, rules, reviews.
 - Earlier: scaffold by the other agents (commit fc7250a).
+
+## Affiliate programme (added Dec 5)
+**What it does:** any signed-in shopper can join at `/affiliate` (name + WhatsApp) and gets a code like AMARA10 and a link `/?ref=AMARA10`. `/ref/CODE` is the invite page. A visit through the link is remembered in the browser (`pneuma.ref`) and counted as a click. At checkout (guests too) the shopper can enter a code; it is verified on the server and gives the buyer discount.
+**Statuses of a referral:** `pending` (order placed, not paid) → `unpaid` (order paid; commission owed) → `paid` (you paid the affiliate). Cancelled orders earn nothing.
+**Commission:** % of the sale after the buyer discount. Standard 10%, 15% after 20 paid sales, leaderboard ranks (default 20/17/15%). The affiliate always gets the best rate that applies. All editable in Control Center → Marketing → Affiliate programme (press Publish).
+**Where affiliates see things:** `/affiliate/dashboard` (clicks, referred, not-paid-yet, paid orders, earned, unpaid, paid, rank, payout account with Confirm), `/affiliate/leaderboard`.
+**Where you see things:** Control Center → Affiliates: list, owed totals, full payout account details, week filter, Mark as paid (date + method).
+**Data (Firestore):** `affiliates/{uid}`, `affiliate_codes/{CODE}` (server only), `referrals/{orderId}`, `affiliate_payout/{uid}`. Rules were extended: re-publish `firestore.rules`.
+
+- 2026-12-05 (v0): Applied the supplied update-5 and update-6 ZIP contents in order without replacing package/config files. Added Cloudinary unsigned-upload settings and affiliate signup, referral tracking, checkout discounts, dashboards, leaderboard, payout controls, and Firestore rules. `pnpm run typecheck`, `git diff --check`, and `pnpm run build` passed. Cloudinary live upload and Firebase/provider production flows remain unverified.

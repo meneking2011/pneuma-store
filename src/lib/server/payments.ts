@@ -1,5 +1,6 @@
 import { getDocument, updateDocument } from "./firestore";
 import { sendOrderEmail } from "./email";
+import { settleReferral } from "./affiliate";
 
 /** Payment secrets: a Vercel environment variable wins; otherwise the key saved in the Control Center (cc_private/payments). */
 const ENV: Record<string, string> = {
@@ -41,6 +42,7 @@ export async function markOrderPaid(orderId: string, note: string): Promise<bool
   if (order.status !== "paid" && order.status !== "fulfilled") {
     await updateDocument(`orders/${orderId}`, { status: "paid", history: [...history, { at: Date.now(), label: note }] });
   }
+  await settleReferral(orderId).catch((e) => console.error("[affiliate] settle failed:", e));
   if (!order.paidEmailSent) {
     const { storeName } = await storeNameAndBank();
     const sent = await sendOrderEmail(order, "paid", storeName);

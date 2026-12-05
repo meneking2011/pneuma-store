@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { arrayUnion, collection, limit, onSnapshot, orderBy, query, updateDoc, doc } from "firebase/firestore";
-import { auth, db } from "../firebase/client";
+import { auth, db } from "../firebase/controlClient";
 import { TRACKING_STAGES, type AdminOrder, type OrderStatus, type TrackingStage } from "./types";
 
 /* ---------------- Orders ---------------- */
@@ -95,4 +95,58 @@ export async function setOrderTracking(id: string, patch: { stage: TrackingStage
     history: arrayUnion({ at: Date.now(), label }),
   });
   if (patch.stage === "shipped") await adminCall({ orderId: id, trackingStage: "shipped" }).catch(() => undefined);
+}
+
+/* ---------------- Affiliates ---------------- */
+
+export type AdminAffiliate = { id: string; code: string; name: string; email: string; whatsapp: string; clicks?: number; totalSales?: number; totalEarned?: number; totalPaid?: number };
+export type AdminReferral = {
+  id: string;
+  affiliateUid: string;
+  code: string;
+  affiliateName?: string;
+  orderId: string;
+  sellPrice: number;
+  commission: number;
+  rate?: number;
+  status: "pending" | "unpaid" | "paid" | "cancelled";
+  createdAt: number;
+  settledAt?: number;
+  paidAt?: number;
+  payoutDate?: string;
+  payoutMethod?: string;
+  clawback?: boolean;
+};
+export type AdminPayout = { id: string; accountName?: string; accountNumber?: string; bank?: string; country?: string; routingNumber?: string; swiftIban?: string; note?: string; confirmedAt?: number };
+
+/** Live affiliate data for the Affiliates page (admin only). */
+export function useAffiliateAdmin() {
+  const [affiliates, setAffiliates] = useState<AdminAffiliate[] | null>(null);
+  const [referrals, setReferrals] = useState<AdminReferral[]>([]);
+  const [payouts, setPayouts] = useState<Record<string, AdminPayout>>({});
+  useEffect(() => {
+    if (!db) {
+      setAffiliates([]);
+      return;
+    }
+    const offs = [
+      onSnapshot(collection(db, "affiliates"), (s) => setAffiliates(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminAffiliate, "id">) }))), () => setAffiliates([])),
+      onSnapshot(query(collection(db, "referrals"), orderBy("createdAt", "desc"), limit(1000)), (s) => setReferrals(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminReferral, "id">) }))), () => undefined),
+      onSnapshot(collection(db, "affiliate_payout"), (s) => setPayouts(Object.fromEntries(s.docs.map((d) => [d.id, { id: d.id, ...(d.data() as Omit<AdminPayout, "id">) }]))), () => undefined),
+    ];
+    return () => offs.forEach((o) => o());
+  }, []);
+  return { affiliates: affiliates ?? [], referrals, payouts, loading: affiliates === null };
+}
+
+/** Owner-only: marks referrals as paid out. */
+export async function markReferralsPaid(referralIds: string[], payoutMethod: string, payoutDate: string) {
+  const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Not signed in");
+  const res = await fetch("/api/admin/affiliate-payout", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ idToken: token, referralIds, payoutMethod, payoutDate }),
+  });
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || "Request failed");
 }

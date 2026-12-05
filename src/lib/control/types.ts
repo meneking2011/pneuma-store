@@ -1,4 +1,5 @@
 import type { Category, Product } from "../catalog/types";
+import type { AffiliateConfig } from "../affiliate/config";
 import type { PaymentsConfig, Promo, Review, StoreSettings } from "../catalog/live";
 
 /** Everything the Control Center edits. Saved as a draft; "Publish" copies it to the live site. */
@@ -9,6 +10,7 @@ export type Draft = {
   payments: PaymentsConfig;
   settings: StoreSettings;
   reviews: Review[];
+  affiliate: AffiliateConfig;
 };
 
 /** Admin-only data. Never published to the storefront. */

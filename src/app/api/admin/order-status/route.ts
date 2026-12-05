@@ -3,6 +3,7 @@ import { getDocument, hasFirestore, updateDocument } from "@/lib/server/firestor
 import { verifyIdToken } from "@/lib/server/google";
 import { markOrderPaid, storeNameAndBank } from "@/lib/server/payments";
 import { sendOrderEmail } from "@/lib/server/email";
+import { cancelReferral } from "@/lib/server/affiliate";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +36,7 @@ export async function POST(req: Request) {
     if (!STATUSES.includes(body.status)) return NextResponse.json({ error: "Bad status." }, { status: 400 });
     if (body.status === "paid") await markOrderPaid(id, "Payment confirmed");
     else await updateDocument(`orders/${id}`, { status: body.status });
+    if (body.status === "cancelled") await cancelReferral(id).catch((e) => console.error("[affiliate] cancel failed:", e));
   }
   if (body.trackingStage === "shipped" && !order.shippedEmailSent) {
     const { storeName } = await storeNameAndBank();
