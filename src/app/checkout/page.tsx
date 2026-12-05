@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { cleanCode, getRef, setRef } from "@/lib/affiliate/ref";
 import { addressError, cleanPhoneInput, emailError, firstError, nameError, normalizePhone, phoneError, placeError, postcodeError } from "@/lib/validate";
 import { useStore } from "@/components/store/StoreProvider";
@@ -31,7 +31,7 @@ export default function CheckoutPage() {
   const [refLocked, setRefLocked] = useState(false);
   const [phone, setPhone] = useState("");
 
-  const verifyRef = async (code: string) => {
+  const verifyRef = useCallback(async (code: string) => {
     const c = cleanCode(code);
     if (!c) {
       setRefInfo(null);
@@ -52,14 +52,14 @@ export default function CheckoutPage() {
       setRefInfo({ valid: false });
     }
     setRefBusy(false);
-  };
+  }, [refLocked]);
   useEffect(() => {
     const saved = getRef();
     if (saved) {
-      setRefInput(saved);
-      void verifyRef(saved);
+      queueMicrotask(() => setRefInput(saved));
+      queueMicrotask(() => void verifyRef(saved));
     }
-  }, []);
+  }, [verifyRef]);
 
   const rows = lines.flatMap((line) => {
     const product = products.find((p) => p.id === line.productId);

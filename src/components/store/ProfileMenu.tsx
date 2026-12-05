@@ -15,7 +15,9 @@ export default function ProfileMenu() {
   const label = customer.name || user?.email || "";
   const initial = label.trim().charAt(0).toUpperCase();
 
-  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => {
+    queueMicrotask(() => setOpen(false));
+  }, [pathname]);
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {

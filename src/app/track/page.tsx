@@ -57,13 +57,15 @@ function Inner() {
   }, []);
 
   useEffect(() => {
-    setSaved(readSaved());
+    queueMicrotask(() => setSaved(readSaved()));
     const o = params.get("order");
     const t = params.get("t");
     if (o && t) {
-      setOrder(o);
-      setProof(t);
-      void lookup(o, t);
+      queueMicrotask(() => {
+        setOrder(o);
+        setProof(t);
+        void lookup(o, t);
+      });
     }
   }, [params, lookup]);
 

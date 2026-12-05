@@ -15,7 +15,9 @@ export default function SiteHeader() {
   const pathname = usePathname();
   const [menu, setMenu] = useState(false);
 
-  useEffect(() => setMenu(false), [pathname]);
+  useEffect(() => {
+    queueMicrotask(() => setMenu(false));
+  }, [pathname]);
   useEffect(() => {
     if (!menu) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);

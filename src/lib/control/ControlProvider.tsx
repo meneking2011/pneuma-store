@@ -84,7 +84,9 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
 
   // Without Firebase there is nothing to sign in to: the preview link (?preview=1) opens the editor in this browser only.
   useEffect(() => {
-    if (!configured && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1") setAccess("local");
+    if (!configured && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1") {
+      queueMicrotask(() => setAccess("local"));
+    }
   }, [configured]);
   const [user, setUser] = useState<User | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);

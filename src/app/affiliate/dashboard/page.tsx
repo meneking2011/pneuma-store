@@ -29,7 +29,9 @@ export default function AffiliateDashboard() {
   }, [aff?.code]);
 
   useEffect(() => {
-    if (payout) setF((cur) => ({ ...cur, accountName: payout.accountName ?? "", accountNumber: "", bank: payout.bank ?? "", country: payout.country ?? "", routingNumber: payout.routingNumber ?? "", swiftIban: payout.swiftIban ?? "", note: payout.note ?? "" }));
+    if (!payout) return;
+    const payoutForm = { accountName: payout.accountName ?? "", accountNumber: "", bank: payout.bank ?? "", country: payout.country ?? "", routingNumber: payout.routingNumber ?? "", swiftIban: payout.swiftIban ?? "", note: payout.note ?? "" };
+    queueMicrotask(() => setF((current) => ({ ...current, ...payoutForm })));
   }, [payout]);
 
   if (loading) return <main className="inner"><div className="aff-card glass"><p>Loading…</p></div></main>;

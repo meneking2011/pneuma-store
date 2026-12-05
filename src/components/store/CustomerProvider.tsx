@@ -84,16 +84,24 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
   const [nameOverride, setNameOverride] = useState("");
 
   useEffect(() => {
+    let guestSession = false;
+    let bookmarks: string[] = [];
     try {
-      setGuest(sessionStorage.getItem(GUEST_KEY) === "1");
-      const raw = localStorage.getItem(BOOKMARK_KEY);
-      if (raw) {
-        const parsed: unknown = JSON.parse(raw);
-        if (Array.isArray(parsed)) setLocalMarks(parsed.filter((x): x is string => typeof x === "string"));
-      }
+      guestSession = sessionStorage.getItem(GUEST_KEY) === "1";
     } catch {
       /* storage unavailable */
     }
+    try {
+      const raw = localStorage.getItem(BOOKMARK_KEY);
+      const parsed: unknown = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) bookmarks = parsed.filter((x): x is string => typeof x === "string");
+    } catch {
+      /* storage unavailable */
+    }
+    queueMicrotask(() => {
+      setGuest(guestSession);
+      setLocalMarks(bookmarks);
+    });
   }, []);
 
   useEffect(() => {
@@ -123,7 +131,7 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
   // Bookmarks of a signed-in shopper live in Firestore; everyone else keeps them in this browser.
   useEffect(() => {
     if (!user || !db) {
-      setCloudMarks([]);
+      queueMicrotask(() => setCloudMarks([]));
       return;
     }
     return onSnapshot(

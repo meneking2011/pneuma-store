@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { useControl } from "@/lib/control/ControlProvider";
 import { useAnalytics, useOrders } from "@/lib/control/data";
 import { formatBase as formatMoney } from "@/lib/currency/store";
@@ -9,9 +10,16 @@ export default function Overview() {
   const { draft, unpublished, lastPublished } = useControl();
   const { orders } = useOrders();
   const { events } = useAnalytics();
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setNow(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   if (!draft) return null;
 
-  const day = Date.now() - 86_400_000;
+  const day = now - 86_400_000;
   const visits24 = events.filter((e) => e.type === "visit" && e.t > day).length;
   const clicks24 = events.filter((e) => e.type === "click" && e.t > day).length;
   const revenue = orders.filter((o) => o.status === "paid" || o.status === "fulfilled").reduce((s, o) => s + o.amount, 0);
