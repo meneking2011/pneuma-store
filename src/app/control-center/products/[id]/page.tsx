@@ -43,11 +43,16 @@ export default function ProductEditor() {
   useEffect(() => {
     if (!draft || started.current) return;
     if (isNew) {
-      setP(blank(draft.categories[0]?.slug ?? "sleep-recovery"));
+      const product = blank(draft.categories[0]?.slug ?? "sleep-recovery");
+      queueMicrotask(() => setP(product));
       started.current = true;
     } else if (existing) {
-      setP({ ...existing });
-      setSource(privates.sources[existing.id] ?? { sourceUrl: "", note: "" });
+      const product = { ...existing };
+      const sourceInfo = privates.sources[existing.id] ?? { sourceUrl: "", note: "" };
+      queueMicrotask(() => {
+        setP(product);
+        setSource(sourceInfo);
+      });
       started.current = true;
     }
   }, [draft, isNew, existing, privates]);

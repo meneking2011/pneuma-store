@@ -9,13 +9,10 @@ import { TRACKING_STAGES, type AdminOrder, type OrderStatus, type TrackingStage 
 
 /** Live orders (admin only). */
 export function useOrders() {
-  const [orders, setOrders] = useState<AdminOrder[] | null>(null);
+  const [orders, setOrders] = useState<AdminOrder[] | null>(() => (db ? null : []));
 
   useEffect(() => {
-    if (!db) {
-      setOrders([]);
-      return;
-    }
+    if (!db) return;
     const q = query(collection(db, "orders"), orderBy("createdAt", "desc"), limit(300));
     return onSnapshot(
       q,
@@ -49,13 +46,10 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
 export type TrackEvent = { t: number; type: "visit" | "click"; path: string; label: string; ip: string; deviceId: string; country: string };
 
 export function useAnalytics() {
-  const [events, setEvents] = useState<TrackEvent[] | null>(null);
+  const [events, setEvents] = useState<TrackEvent[] | null>(() => (db ? null : []));
 
   useEffect(() => {
-    if (!db) {
-      setEvents([]);
-      return;
-    }
+    if (!db) return;
     const q = query(collection(db, "analytics_batches"), orderBy("at", "desc"), limit(400));
     return onSnapshot(
       q,
@@ -121,14 +115,11 @@ export type AdminPayout = { id: string; accountName?: string; accountNumber?: st
 
 /** Live affiliate data for the Affiliates page (admin only). */
 export function useAffiliateAdmin() {
-  const [affiliates, setAffiliates] = useState<AdminAffiliate[] | null>(null);
+  const [affiliates, setAffiliates] = useState<AdminAffiliate[] | null>(() => (db ? null : []));
   const [referrals, setReferrals] = useState<AdminReferral[]>([]);
   const [payouts, setPayouts] = useState<Record<string, AdminPayout>>({});
   useEffect(() => {
-    if (!db) {
-      setAffiliates([]);
-      return;
-    }
+    if (!db) return;
     const offs = [
       onSnapshot(collection(db, "affiliates"), (s) => setAffiliates(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminAffiliate, "id">) }))), () => setAffiliates([])),
       onSnapshot(query(collection(db, "referrals"), orderBy("createdAt", "desc"), limit(1000)), (s) => setReferrals(s.docs.map((d) => ({ id: d.id, ...(d.data() as Omit<AdminReferral, "id">) }))), () => undefined),
