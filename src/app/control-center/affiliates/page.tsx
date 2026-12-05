@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { markReferralsPaid, useAffiliateAdmin } from "@/lib/control/data";
+import { markReferralsPaid, setAffiliateRate, useAffiliateAdmin } from "@/lib/control/data";
 
 const money = (n: number) => `$${(Math.round(n * 100) / 100).toFixed(2)}`;
 const startOfWeek = (offset: number) => {
@@ -120,6 +120,15 @@ export default function AffiliatesPage() {
                 <div className="cc-muted" style={{ marginTop: 6 }}>No payout account added yet. Message them on WhatsApp to add one.</div>
               )}
 
+              <div className="cc-row" style={{ alignItems: "end" }}>
+                <label className="cc-field">Personal commission % for {a.name.split(" ")[0]} (empty = normal rules)
+                  <input type="number" min={0} max={90} defaultValue={a.customRate ?? ""} onBlur={async (e) => {
+                    const v = e.target.value === "" ? null : Number(e.target.value);
+                    if ((v ?? null) === (a.customRate ?? null)) return;
+                    try { await setAffiliateRate(a.id, v); setMsg("Rate saved."); } catch (err) { setMsg(err instanceof Error ? err.message : "Could not save the rate."); }
+                  }} />
+                </label>
+              </div>
               <div className="cc-actions">
                 <button className="cc-btn cc-primary" disabled={unpaid.length === 0 || busy === a.id} onClick={() => pay(a.id, unpaid.map((r) => r.id))}>
                   {busy === a.id ? "Saving…" : `Mark ${unpaid.length} as paid (${money(unpaidTotal)})`}

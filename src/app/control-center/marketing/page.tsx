@@ -70,6 +70,18 @@ export default function MarketingPage() {
           <button className="cc-btn" onClick={() => setAff({ tiers: [...aff.tiers, aff.baseRate] })}>+ Add a rank</button>
           {aff.tiers.length > 0 ? <button className="cc-btn" onClick={() => setAff({ tiers: aff.tiers.slice(0, -1) })}>Remove last rank</button> : null}
         </div>
+        <h3 style={{ margin: "14px 0 6px" }}>Add names to the leaderboard by hand</h3>
+        <p className="cc-muted">Shown on the public leaderboard next to real affiliates (ordered by sales). They do not change any real affiliate&apos;s commission rate.</p>
+        {aff.manualBoard.map((m) => (
+          <div className="cc-row" key={m.id}>
+            <label className="cc-field">Name<input value={m.name} onChange={(e) => setAff({ manualBoard: aff.manualBoard.map((x) => (x.id === m.id ? { ...x, name: e.target.value } : x)) })} /></label>
+            <label className="cc-field">Sales<input type="number" min={0} value={m.sales} onChange={(e) => setAff({ manualBoard: aff.manualBoard.map((x) => (x.id === m.id ? { ...x, sales: Number(e.target.value) } : x)) })} /></label>
+            <label className="cc-field">Earned ($)<input type="number" min={0} value={m.earned} onChange={(e) => setAff({ manualBoard: aff.manualBoard.map((x) => (x.id === m.id ? { ...x, earned: Number(e.target.value) } : x)) })} /></label>
+            <label className="cc-field">Rate (%)<input type="number" min={0} max={90} value={m.rate} onChange={(e) => setAff({ manualBoard: aff.manualBoard.map((x) => (x.id === m.id ? { ...x, rate: Number(e.target.value) } : x)) })} /></label>
+            <button className="cc-btn cc-small cc-danger" onClick={() => setAff({ manualBoard: aff.manualBoard.filter((x) => x.id !== m.id) })}>Remove</button>
+          </div>
+        ))}
+        <div className="cc-actions"><button className="cc-btn" onClick={() => setAff({ manualBoard: [...aff.manualBoard, { id: `m${Date.now()}`, name: "", sales: 0, earned: 0, rate: aff.baseRate }] })}>+ Add a name</button></div>
         <label className="cc-field">Ranking looks at the last (days, 0 = all time)<input type="number" min={0} value={aff.periodDays} onChange={(e) => setAff({ periodDays: Number(e.target.value) })} /></label>
       </div>
 
@@ -92,7 +104,12 @@ export default function MarketingPage() {
                   </select>
                 </label>
                 {mode === "fixed" ? (
-                  <label className="cc-field">Ends at<input type="datetime-local" value={toLocalInput(p.countdownTo)} onChange={(e) => update(p.id, { countdownTo: fromLocalInput(e.target.value) })} /></label>
+                  <>
+                    <label className="cc-field">Ends at<input type="datetime-local" value={toLocalInput(p.countdownTo)} onChange={(e) => update(p.id, { countdownTo: fromLocalInput(e.target.value) })} /></label>
+                    <label className="cc-field">Or: ends in … hours from now
+                      <input type="number" min="1" step="1" placeholder="e.g. 48" onChange={(e) => { const h = Number(e.target.value); if (h > 0) update(p.id, { countdownTo: new Date(Date.now() + h * 3_600_000).toISOString() }); }} />
+                    </label>
+                  </>
                 ) : null}
                 {mode === "loop" ? (
                   <>
@@ -101,6 +118,22 @@ export default function MarketingPage() {
                   </>
                 ) : null}
               </div>
+              <div className="cc-row">
+                <label className="cc-field">Who sees this message
+                  <select value={p.audience ?? "all"} onChange={(e) => update(p.id, { audience: e.target.value as "all" | "affiliates" })}>
+                    <option value="all">Everyone (banner at the top of the store)</option>
+                    <option value="affiliates">Affiliates only (their dashboard)</option>
+                  </select>
+                </label>
+                {(p.audience ?? "all") === "all" ? (
+                  <label className="cc-field">Sale % on ALL products while this message is active (optional)
+                    <input type="number" min="0" max="90" step="1" value={p.discountPct ?? ""} placeholder="e.g. 20" onChange={(e) => update(p.id, { discountPct: e.target.value === "" ? undefined : Math.max(0, Math.min(90, Number(e.target.value) || 0)) })} />
+                  </label>
+                ) : null}
+              </div>
+              {(p.audience ?? "all") === "all" && (p.discountPct ?? 0) > 0 ? (
+                <p className="cc-muted">Shoppers will see each price you set as the NEW price, with a struck-through old price {p.discountPct}% higher. Please make sure the old price is a price you really charged before: showing a made-up &quot;was&quot; price can be treated as misleading advertising in some countries.</p>
+              ) : null}
               <div className="cc-actions" style={{ justifyContent: "space-between", alignItems: "center" }}>
                 <label className="cc-check"><input type="checkbox" checked={p.active} onChange={(e) => update(p.id, { active: e.target.checked })} /> Active</label>
                 <span className="cc-muted">Preview: {p.message || "…"} {left !== null ? <b>{left > 0 ? formatCountdown(left) : "ended"}</b> : null}</span>

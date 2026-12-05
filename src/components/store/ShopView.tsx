@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Price from "./Price";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
@@ -64,7 +65,7 @@ function Showcase({ items }: { items: Product[] }) {
               <span className="sc-text">
                 <strong>{p.title}</strong>
                 <small>{p.tagline}</small>
-                <b>{formatMoney(p.price)}</b>
+                <Price product={p} />
               </span>
               {off === 0 ? <span className="sc-selected">SELECTED</span> : null}
             </button>

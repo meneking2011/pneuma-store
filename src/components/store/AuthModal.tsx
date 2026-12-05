@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useCustomer } from "./CustomerProvider";
 import Brand from "./Brand";
 import { cleanCode, getRef, setRef } from "@/lib/affiliate/ref";
+import { emailError, firstError, nameError } from "@/lib/validate";
 
 /** Shown when a shopper presses Checkout (or Sign in). Sign in, create an account, Google, or continue as guest. */
 export default function AuthModal() {
@@ -39,6 +40,11 @@ export default function AuthModal() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const bad = mode === "up" ? firstError(nameError(name), emailError(email)) : emailError(email);
+    if (bad) {
+      setError(bad);
+      return;
+    }
     setBusy(true);
     setError("");
     setInfo("");

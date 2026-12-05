@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import Price from "./Price";
 import { useEffect, useMemo, useRef } from "react";
 import { useStore } from "./StoreProvider";
 import { useCapabilities } from "./useCapabilities";
 import AlphaVideo from "./AlphaVideo";
-import { useCurrency } from "../../lib/currency/store";
 import { hasHeroMedia } from "../../lib/catalog/types";
 
 /**
@@ -37,7 +37,6 @@ function journey(p: number, mobile: boolean) {
 
 export default function HeroVortex() {
   const { products, addToCart, openDrawer, loading } = useStore();
-  const { format: formatMoney } = useCurrency();
   const caps = useCapabilities();
   const stageRef = useRef<HTMLDivElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
@@ -179,7 +178,7 @@ export default function HeroVortex() {
               <Link href={`/product/${prod.slug}`} className="hero-v-name">
                 {prod.title}
               </Link>
-              <b>{formatMoney(prod.price)}</b>
+              <Price product={prod} />
               <button
                 type="button"
                 className="btn-glass hero-add"

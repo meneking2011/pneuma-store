@@ -2,7 +2,7 @@
 
 > **This is the single source of truth.** Any person or AI agent (Claude, Grok, ChatGPT, v0, a human developer) must read this whole file before touching the project, and must update the "Status" and "Change log" sections when they finish. If the code and this file disagree, verify the code, then fix this file.
 
-Last updated: 2026-11-29 (third session) by Claude.
+Last updated: 2026-12-05 (update 7) by v0.
 
 ---
 
@@ -129,7 +129,7 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 
 | Area | State |
 |---|---|
-| Storefront, checkout, affiliates, and Control Center | TypeScript check and production build passed after applying updates 5 and 6. Browser flow verification remains pending. |
+| Storefront, checkout, affiliates, and Control Center | `pnpm run typecheck` and `pnpm run build` pass after update 7. Browser verified add-to-bag and checkout rejection of a phone number without country code. `pnpm run lint` reports 24 findings (mostly existing React hook/purity patterns); live payments and Firebase publishing remain unverified. |
 | Cloudinary uploads | Unsigned upload code is configured to use the provided cloud name and preset; live upload not exercised. |
 | Firebase | Environment variables are available. Project rules, auth setup, and live data operations have not been verified in this session. |
 | Payments | Server routes are included. Live provider payments remain untested. PayPal is not built. |
@@ -250,3 +250,14 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 **Data (Firestore):** `affiliates/{uid}`, `affiliate_codes/{CODE}` (server only), `referrals/{orderId}`, `affiliate_payout/{uid}`. Rules were extended: re-publish `firestore.rules`.
 
 - 2026-12-05 (v0): Applied the supplied update-5 and update-6 ZIP contents in order without replacing package/config files. Added Cloudinary unsigned-upload settings and affiliate signup, referral tracking, checkout discounts, dashboards, leaderboard, payout controls, and Firestore rules. `pnpm run typecheck`, `git diff --check`, and `pnpm run build` passed. Cloudinary live upload and Firebase/provider production flows remain unverified.
+
+## Update 7 (Dec 5)
+- Referral codes from invite links are prefilled and become locked after validation; typed codes lock after acceptance.
+- Shared form validation covers phone, email, names, addresses, postcode, bank account, and SWIFT/IBAN details.
+- Paid customers can submit reviews for owner approval in Control Center → Reviews.
+- Affiliate-only marketing banners can be scheduled to end after a chosen number of hours.
+- Affiliate payout details use free-text fields; leaderboard entries can be added manually; each affiliate can receive a custom commission rate.
+- Product pages and cards support sale pricing; the Control Center includes an in-browser plain-background remover.
+- Currency can follow the visitor’s country by IP, while retaining manual choice.
+
+- 2026-12-05 (v0): Applied update 7 files from the supplied archive while preserving files not included in the ZIP. `pnpm run typecheck`, `pnpm run build`, `git diff --check`, and browser verification of add-to-bag plus invalid-phone rejection passed. `pnpm run lint` reports 24 errors and 2 warnings across the project, largely existing React hook/purity patterns; production Firebase/payment flows were not exercised. Production deployment is managed by the Vercel project from `main`.

@@ -472,3 +472,9 @@ body.has-promo .site-nav { top: 46px; }
 .co-ref { display: grid; gap: 6px; margin-top: 12px; font-size: 13px; }
 .co-ref .co-ref-row { display: flex; gap: 8px; }
 .co-ref input { flex: 1; min-width: 0; padding: 11px 12px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.06); color: inherit; font: inherit; text-transform: uppercase; }
+.co-ref input[readonly] { opacity: 0.85; cursor: not-allowed; }
+.co-ref-lock { align-self: center; padding: 0 6px; }
+.promo-bar.promo-inline { position: static; height: auto; padding: 8px 12px; width: 100%; border-radius: 12px; margin: 0; }
+.price { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.price-was { font-size: 0.78em; opacity: 0.55; text-decoration: line-through; font-weight: 400; }
+.price-tag { font-size: 0.68em; padding: 2px 7px; border-radius: 999px; background: rgba(34, 211, 238, 0.18); color: #67e8f9; font-weight: 600; }

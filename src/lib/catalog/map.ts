@@ -26,6 +26,7 @@ export function toProduct(doc: StoreProduct): Product {
     videoUrl: typeof doc.videoUrl === "string" && doc.videoUrl ? doc.videoUrl : undefined,
     videoMode: doc.videoMode === "key" ? "key" : doc.videoMode === "matte" ? "matte" : undefined,
     videoAspect: typeof doc.videoAspect === "number" ? doc.videoAspect : base?.videoAspect,
+    discountPercent: typeof doc.discountPercent === "number" && doc.discountPercent > 0 ? Math.min(90, doc.discountPercent) : undefined,
     hidden: doc.hidden === true,
   };
 }

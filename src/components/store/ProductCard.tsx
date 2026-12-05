@@ -1,17 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import Price from "./Price";
 import { useRef, type PointerEvent } from "react";
 import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
 import BookmarkButton from "./BookmarkButton";
-import { useCurrency } from "../../lib/currency/store";
 import { categoryName, type Product } from "../../lib/catalog/types";
 
 /** A glass card that tilts toward the pointer (or finger) and floats its artwork above the surface. */
 export default function ProductCard({ product }: { product: Product }) {
   const { addToCart, openDrawer, categories } = useStore();
-  const { format: formatMoney } = useCurrency();
   const ref = useRef<HTMLElement>(null);
 
   const onMove = (e: PointerEvent<HTMLElement>) => {
@@ -50,7 +49,7 @@ export default function ProductCard({ product }: { product: Product }) {
         <h3>{product.title}</h3>
         <p>{product.tagline}</p>
         <div className="tc-foot">
-          <b>{formatMoney(product.price)}</b>
+          <Price product={product} />
           <button
             type="button"
             className="tc-add"

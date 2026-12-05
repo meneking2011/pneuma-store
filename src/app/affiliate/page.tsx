@@ -6,6 +6,7 @@ import { useState, type FormEvent } from "react";
 import { useCustomer } from "@/components/store/CustomerProvider";
 import { useMyAffiliate } from "@/lib/affiliate/useMyAffiliate";
 import { auth } from "@/lib/firebase/client";
+import { cleanPhoneInput, firstError, nameError, phoneError } from "@/lib/validate";
 
 export default function AffiliateSignup() {
   const c = useCustomer();
@@ -18,6 +19,11 @@ export default function AffiliateSignup() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const bad = firstError(nameError(name || c.name || ""), phoneError(whatsapp, "WhatsApp number"));
+    if (bad) {
+      setError(bad);
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -55,7 +61,7 @@ export default function AffiliateSignup() {
         ) : (
           <form className="aff-form" onSubmit={submit}>
             <label>Full name<input value={name || c.name || ""} onChange={(e) => setName(e.target.value)} required autoComplete="name" /></label>
-            <label>WhatsApp number<input value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} required inputMode="tel" placeholder="+234…" autoComplete="tel" /></label>
+            <label>WhatsApp number (with country code)<input value={whatsapp} onChange={(e) => setWhatsapp(cleanPhoneInput(e.target.value))} required inputMode="tel" type="tel" placeholder="+234 803 123 4567" autoComplete="tel" /></label>
             <label>Email<input value={c.user.email ?? ""} readOnly /></label>
             {error ? <p className="aff-error" role="alert">{error}</p> : null}
             <button className="btn-glass btn-strong" disabled={busy}>{busy ? "Creating…" : "Get my code"}</button>

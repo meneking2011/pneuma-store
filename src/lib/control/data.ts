@@ -99,7 +99,7 @@ export async function setOrderTracking(id: string, patch: { stage: TrackingStage
 
 /* ---------------- Affiliates ---------------- */
 
-export type AdminAffiliate = { id: string; code: string; name: string; email: string; whatsapp: string; clicks?: number; totalSales?: number; totalEarned?: number; totalPaid?: number };
+export type AdminAffiliate = { id: string; code: string; name: string; email: string; whatsapp: string; clicks?: number; totalSales?: number; totalEarned?: number; totalPaid?: number; customRate?: number | null };
 export type AdminReferral = {
   id: string;
   affiliateUid: string;
@@ -148,5 +148,13 @@ export async function markReferralsPaid(referralIds: string[], payoutMethod: str
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ idToken: token, referralIds, payoutMethod, payoutDate }),
   });
+  if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || "Request failed");
+}
+
+/** Owner-only: personal commission % for one affiliate (null = use the normal rules). */
+export async function setAffiliateRate(uid: string, rate: number | null) {
+  const token = await auth?.currentUser?.getIdToken();
+  if (!token) throw new Error("Not signed in");
+  const res = await fetch("/api/admin/affiliate-rate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ idToken: token, uid, rate }) });
   if (!res.ok) throw new Error(((await res.json().catch(() => ({}))) as { error?: string }).error || "Request failed");
 }

@@ -100,14 +100,26 @@ function guess(): string {
 export function startCurrency() {
   if (started || typeof window === "undefined") return;
   started = true;
-  let code = STORE.currency;
+  // Only a currency the visitor picked by hand is remembered. Otherwise it follows where they are right now (by IP address),
+  // so it changes by itself when they travel or relocate. The browser's language is only the instant first guess.
+  let manual = "";
   try {
-    code = localStorage.getItem(LS_CODE) || guess();
+    manual = localStorage.getItem(LS_CODE) || "";
   } catch {
-    code = guess();
+    manual = "";
   }
+  let code = manual || guess();
   if (!state.perUsd[code]) code = STORE.currency;
   set({ code });
+  if (!manual) {
+    fetch("/api/geo", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : Promise.reject()))
+      .then((d: { country?: string }) => {
+        const c = d.country ? REGION_TO_CURRENCY[d.country.toUpperCase()] : undefined;
+        if (c && state.perUsd[c]) set({ code: c });
+      })
+      .catch(() => undefined);
+  }
 
   let cached: { at: number; rates: Record<string, number> } | null = null;
   try {

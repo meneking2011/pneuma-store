@@ -6,7 +6,7 @@ import { useStore } from "./StoreProvider";
 import { formatCountdown, remainingMs, type Promo } from "../../lib/catalog/live";
 
 /** Slim top banner: rotates through active promos and shows a live countdown (which can loop). */
-export default function PromoBar() {
+export default function PromoBar({ audience = "all" }: { audience?: "all" | "affiliates" }) {
   const { promos } = useStore();
   const [now, setNow] = useState(() => Date.now());
   const [index, setIndex] = useState(0);
@@ -20,10 +20,11 @@ export default function PromoBar() {
     () =>
       promos.filter((p) => {
         if (!p.active || !p.message.trim()) return false;
+        if ((p.audience ?? "all") !== audience) return false;
         const left = remainingMs(p, now);
         return left === null || left > 0;
       }),
-    [promos, now],
+    [promos, now, audience],
   );
 
   useEffect(() => {
@@ -34,9 +35,10 @@ export default function PromoBar() {
 
   const has = visible.length > 0;
   useEffect(() => {
+    if (audience !== "all") return;
     document.body.classList.toggle("has-promo", has);
     return () => document.body.classList.remove("has-promo");
-  }, [has]);
+  }, [has, audience]);
 
   if (!has) return null;
   const promo: Promo = visible[index % visible.length];
@@ -49,7 +51,7 @@ export default function PromoBar() {
   );
 
   return (
-    <div className="promo-bar" role="status">
+    <div className={audience === "all" ? "promo-bar" : "promo-bar promo-inline"} role="status">
       {promo.link ? (
         <Link href={promo.link} className="promo-inner">{body}</Link>
       ) : (

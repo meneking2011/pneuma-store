@@ -46,6 +46,7 @@ export async function leaderboard(cfg: AffiliateConfig): Promise<Standing[]> {
 export async function rateFor(uid: string, cfg: AffiliateConfig): Promise<number> {
   let rate = cfg.baseRate;
   const aff = await getDocument(`affiliates/${uid}`).catch(() => null);
+  if (typeof aff?.customRate === "number" && aff.customRate >= 0) return aff.customRate; // set by the owner for this affiliate
   const sales = typeof aff?.totalSales === "number" ? aff.totalSales : 0;
   if (cfg.milestoneSales > 0 && sales >= cfg.milestoneSales) rate = Math.max(rate, cfg.milestoneRate);
   const rows = await leaderboard(cfg);

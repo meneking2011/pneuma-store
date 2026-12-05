@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Price from "@/components/store/Price";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { useStore } from "@/components/store/StoreProvider";
@@ -8,7 +9,6 @@ import { useCapabilities } from "@/components/store/useCapabilities";
 import AlphaVideo from "@/components/store/AlphaVideo";
 import ProductArt from "@/components/store/ProductArt";
 import BookmarkButton from "@/components/store/BookmarkButton";
-import { useCurrency } from "@/lib/currency/store";
 import { categoryName } from "@/lib/catalog/types";
 
 export default function ProductPage() {
@@ -16,7 +16,6 @@ export default function ProductPage() {
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug;
   const router = useRouter();
   const { products, loading, addToCart, openDrawer, categories } = useStore();
-  const { format: formatMoney } = useCurrency();
   const caps = useCapabilities();
   const product = products.find((p) => p.slug === slug);
 
@@ -82,7 +81,7 @@ export default function ProductPage() {
             <BookmarkButton productId={product.id} />
           </div>
           <p className="lead">{product.tagline}</p>
-          <p className="pdp-price">{formatMoney(product.price)}</p>
+          <p className="pdp-price"><Price product={product} tag /></p>
           <p className={`pdp-stock${inStock ? "" : " out"}`}>{inStock ? "In stock" : "Out of stock"}</p>
 
           {product.variants.length > 1 ? (

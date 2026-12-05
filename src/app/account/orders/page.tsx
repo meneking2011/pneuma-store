@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useCustomer } from "@/components/store/CustomerProvider";
+import ReviewPrompt from "@/components/store/ReviewPrompt";
 import OrderTracking from "@/components/store/OrderTracking";
 import { useMyOrders } from "@/lib/customer/orders";
 import { useCurrency } from "@/lib/currency/store";
@@ -63,6 +64,7 @@ export default function MyOrdersPage() {
               ))}
             </div>
             <OrderTracking order={o} />
+            {(o.status === "paid" || o.status === "fulfilled") && o.trackingId ? <ReviewPrompt order={o.number} proof={o.trackingId} defaultName={c.user?.displayName ?? ""} /> : null}
           </article>
         ))}
       </div>

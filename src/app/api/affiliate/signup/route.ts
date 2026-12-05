@@ -2,6 +2,7 @@ import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { createDocument, getDocument, hasFirestore } from "@/lib/server/firestore";
 import { verifyIdToken } from "@/lib/server/google";
+import { firstError, nameError, normalizePhone, phoneError } from "@/lib/validate";
 import { getAffiliateConfig } from "@/lib/server/affiliate";
 
 export const runtime = "nodejs";
@@ -28,8 +29,10 @@ export async function POST(req: Request) {
   if (existing) return NextResponse.json({ code: existing.code });
 
   const name = text(body.name, 80);
-  const whatsapp = text(body.whatsapp, 30);
-  if (name.length < 2 || whatsapp.replace(/\D/g, "").length < 7) return sorry("Please enter your name and a WhatsApp number.", 400);
+  const rawPhone = text(body.whatsapp, 30);
+  const bad = firstError(nameError(name), phoneError(rawPhone, "WhatsApp number"));
+  if (bad) return sorry(bad, 400);
+  const whatsapp = normalizePhone(rawPhone);
 
   const letters = (name.split(/\s+/)[0] || "").toUpperCase().replace(/[^A-Z]/g, "").slice(0, 6);
   const stem = letters.length >= 3 ? letters : (letters + "PNEUMA").slice(0, 5);

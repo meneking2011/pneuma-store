@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type FormEvent } from "react";
 import { cleanCode, getRef, setRef } from "@/lib/affiliate/ref";
+import { addressError, cleanPhoneInput, emailError, firstError, nameError, normalizePhone, phoneError, placeError, postcodeError } from "@/lib/validate";
 import { useStore } from "@/components/store/StoreProvider";
 import { useCustomer } from "@/components/store/CustomerProvider";
 import { auth } from "@/lib/firebase/client";
@@ -27,6 +28,8 @@ export default function CheckoutPage() {
   const [refInput, setRefInput] = useState("");
   const [refInfo, setRefInfo] = useState<{ valid: boolean; discount?: number; name?: string } | null>(null);
   const [refBusy, setRefBusy] = useState(false);
+  const [refLocked, setRefLocked] = useState(false);
+  const [phone, setPhone] = useState("");
 
   const verifyRef = async (code: string) => {
     const c = cleanCode(code);
@@ -39,7 +42,12 @@ export default function CheckoutPage() {
     try {
       const j = (await (await fetch(`/api/affiliate/verify?code=${c}`)).json()) as { valid: boolean; discount?: number; name?: string };
       setRefInfo(j);
-      if (j.valid) setRef(c);
+      if (j.valid) {
+        setRef(c);
+        setRefLocked(true); // once a valid code is in, it stays: it cannot be changed or removed
+      } else if (refLocked) {
+        setRefLocked(false);
+      }
     } catch {
       setRefInfo({ valid: false });
     }
@@ -89,8 +97,23 @@ export default function CheckoutPage() {
     e.preventDefault();
     const form = new FormData(e.currentTarget);
     const customer = Object.fromEntries(
-      ["name", "email", "phone", "address", "city", "region", "postcode", "country"].map((k) => [k, String(form.get(k) ?? "")]),
+      ["name", "email", "phone", "address", "city", "region", "postcode", "country"].map((k) => [k, String(form.get(k) ?? "").trim()]),
+    ) as Record<string, string>;
+    const problem = firstError(
+      nameError(customer.name),
+      emailError(customer.email),
+      phoneError(customer.phone),
+      addressError(customer.address),
+      placeError(customer.city, "city"),
+      placeError(customer.region, "state / region", false),
+      postcodeError(customer.postcode),
+      placeError(customer.country, "country"),
     );
+    if (problem) {
+      setMessage(problem);
+      return;
+    }
+    customer.phone = normalizePhone(customer.phone);
     setBusy(true);
     setMessage("");
     try {
@@ -127,20 +150,20 @@ export default function CheckoutPage() {
         <div className="co-main">
           <fieldset className="glass co-box">
             <legend>Contact</legend>
-            <label>Full name<input name="name" required autoComplete="name" defaultValue={customerAccount.name} /></label>
-            <label>Email<input name="email" type="email" required autoComplete="email" defaultValue={customerAccount.user?.email ?? ""} /></label>
-            <label>Phone<input name="phone" type="tel" autoComplete="tel" /></label>
+            <label>Full name<input name="name" required autoComplete="name" maxLength={80} defaultValue={customerAccount.name} /></label>
+            <label>Email<input name="email" type="email" required autoComplete="email" maxLength={160} defaultValue={customerAccount.user?.email ?? ""} /></label>
+            <label>Phone (with country code)<input name="phone" type="tel" inputMode="tel" required autoComplete="tel" placeholder="+234 803 123 4567" value={phone} onChange={(e) => setPhone(cleanPhoneInput(e.target.value))} /></label>
           </fieldset>
 
           <fieldset className="glass co-box">
             <legend>Delivery address</legend>
-            <label>Address<input name="address" required autoComplete="street-address" /></label>
+            <label>Address<input name="address" required autoComplete="street-address" maxLength={240} /></label>
             <div className="co-row">
-              <label>City<input name="city" required autoComplete="address-level2" /></label>
+              <label>City<input name="city" required autoComplete="address-level2" maxLength={100} /></label>
               <label>State / region<input name="region" autoComplete="address-level1" /></label>
             </div>
             <div className="co-row">
-              <label>Postcode<input name="postcode" autoComplete="postal-code" /></label>
+              <label>Postcode<input name="postcode" autoComplete="postal-code" maxLength={12} /></label>
               <label>Country<input name="country" required autoComplete="country-name" /></label>
             </div>
           </fieldset>
@@ -148,10 +171,10 @@ export default function CheckoutPage() {
           <fieldset className="glass co-box">
             <legend>Referral code</legend>
             <div className="co-ref">
-              <span>{customerAccount.user ? "Have a referral code from a friend?" : "Shopping as a guest? If a friend invited you, enter their referral code to get a discount."}</span>
+              <span>{refLocked ? "Your referral code from your invite link is applied and cannot be changed." : customerAccount.user ? "Have a referral code from a friend?" : "Shopping as a guest? If a friend invited you, enter their referral code to get a discount."}</span>
               <div className="co-ref-row">
-                <input value={refInput} onChange={(e) => { setRefInput(e.target.value); setRefInfo(null); }} placeholder="e.g. AMARA10" autoComplete="off" />
-                <button type="button" className="btn-glass" disabled={refBusy || !refInput.trim()} onClick={() => verifyRef(refInput)}>{refBusy ? "Checking…" : "Apply"}</button>
+                <input value={refInput} readOnly={refLocked} onChange={(e) => { setRefInput(e.target.value); setRefInfo(null); }} placeholder="e.g. AMARA10" autoComplete="off" />
+                {refLocked ? <span className="co-ref-lock" aria-label="Locked">🔒</span> : <button type="button" className="btn-glass" disabled={refBusy || !refInput.trim()} onClick={() => verifyRef(refInput)}>{refBusy ? "Checking…" : "Apply"}</button>}
               </div>
               {refInfo?.valid ? <span>✓ Code accepted: {refInfo.discount}% off{refInfo.name ? ` (from ${refInfo.name})` : ""}.</span> : null}
               {refInfo && !refInfo.valid ? <span className="aff-error">That code is not valid. Check it, or clear the box.</span> : null}

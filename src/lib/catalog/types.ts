@@ -29,6 +29,8 @@ export type Product = {
   videoMode?: "matte" | "key";
   /** Width divided by height of the visible product (not of the side-by-side file). */
   videoAspect?: number;
+  /** Optional sale % just for this product (beats the store-wide sale). Shown as a struck-through old price. */
+  discountPercent?: number;
   /** Hidden products stay in the Control Center but are not shown in the shop. */
   hidden?: boolean;
 };

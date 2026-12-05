@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useEffect } from "react";
 import { useStore } from "@/components/store/StoreProvider";
+import ReviewPrompt from "@/components/store/ReviewPrompt";
 import { useCustomer } from "@/components/store/CustomerProvider";
 
 function Inner() {
@@ -48,6 +49,7 @@ function Inner() {
         ) : (
           <p>We are confirming your payment. This can take a moment.</p>
         )}
+        {!bank && number && trackingId ? <ReviewPrompt order={number} proof={trackingId} defaultName={user?.displayName ?? ""} /> : null}
         <div className="acct-actions" style={{ justifyContent: "center" }}>
           {user ? <Link href="/account/orders" className="btn-glass btn-strong">Track my order</Link> : <Link href={`/track?order=${encodeURIComponent(number)}&t=${encodeURIComponent(trackingId)}`} className="btn-glass btn-strong">Track my order</Link>}
           <Link href="/shop" className="btn-glass">Keep shopping</Link>

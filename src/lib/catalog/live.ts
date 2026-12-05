@@ -14,6 +14,10 @@ export type Promo = {
   loop: boolean;
   loopHours: number;
   loopStart?: string;
+  /** Who sees it: everyone (top banner) or only affiliates (their dashboard). Missing = everyone. */
+  audience?: "all" | "affiliates";
+  /** Optional sale % for the whole store while this message is active (shows struck-through "was" prices). */
+  discountPct?: number;
 };
 
 export type PaymentMethodCfg = {
@@ -131,3 +135,26 @@ export function formatCountdown(ms: number): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d > 0 ? `${d}d ` : ""}${pad(h)}:${pad(m)}:${pad(s)}`;
 }
+
+/** The store-wide sale % from active, unexpired "everyone" messages (the biggest one wins). 0 = none. */
+export function activeDiscountPct(promos: Promo[], now: number): number {
+  let best = 0;
+  for (const p of promos) {
+    if (!p.active || (p.audience ?? "all") !== "all") continue;
+    const pct = Number(p.discountPct) || 0;
+    if (pct <= 0) continue;
+    const left = remainingMs(p, now);
+    if (left !== null && left <= 0) continue;
+    best = Math.max(best, Math.min(90, pct));
+  }
+  return best;
+}
+
+/** The percent shown for one product: its own discount if set, otherwise the store-wide sale. */
+export const productDiscountPct = (own: number | undefined, promos: Promo[], now: number) => {
+  const mine = Number(own) || 0;
+  return mine > 0 ? Math.min(90, mine) : activeDiscountPct(promos, now);
+};
+
+/** "Was" price shown struck through: the real price raised by the discount %. The real price is what is charged. */
+export const wasPrice = (price: number, pct: number) => Math.round(price * (1 + pct / 100) * 100) / 100;

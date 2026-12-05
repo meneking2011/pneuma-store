@@ -7,6 +7,7 @@ import { deliveryCost, normalizeFreeDelivery } from "@/lib/catalog/delivery";
 import { sendOrderEmail } from "@/lib/server/email";
 import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type StoreSettings } from "@/lib/catalog/live";
 import { DEMO_PRODUCTS } from "@/lib/catalog/demo";
+import { addressError, emailError, firstError, nameError, normalizePhone, phoneError, placeError, postcodeError } from "@/lib/validate";
 import { convert } from "@/lib/server/rates";
 import { createPendingReferral, getAffiliateConfig, lookupCode, normCode } from "@/lib/server/affiliate";
 
@@ -54,9 +55,18 @@ export async function POST(req: Request) {
     postcode: text(c.postcode, 30),
     country: text(c.country, 80),
   };
-  if (!customer.name || !/^\S+@\S+\.\S+$/.test(customer.email) || !customer.address || !customer.city || !customer.country) {
-    return fail("Please fill in your name, email and delivery address.");
-  }
+  const problem = firstError(
+    nameError(customer.name),
+    emailError(customer.email),
+    phoneError(customer.phone),
+    addressError(customer.address),
+    placeError(customer.city, "city"),
+    placeError(customer.region, "state / region", false),
+    postcodeError(customer.postcode),
+    placeError(customer.country, "country"),
+  );
+  if (problem) return fail(problem);
+  customer.phone = normalizePhone(customer.phone);
   const rawItems = Array.isArray(body.items) ? (body.items as InItem[]).slice(0, 30) : [];
   if (rawItems.length === 0) return fail("Your bag is empty.");
 

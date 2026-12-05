@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { useMyAffiliate } from "@/lib/affiliate/useMyAffiliate";
 
 type Board = {
-  top: { rank: number; name: string; sales: number; rate: number }[];
+  top: { rank: number; name: string; sales: number; earned: number; rate: number }[];
   tiers: number[];
   baseRate: number;
   milestone: { sales: number; rate: number };
@@ -36,7 +36,7 @@ export default function LeaderboardPage() {
             {b.top.length === 0 ? <p>No sales yet. Be the first!</p> : (
               <ol className="aff-board">
                 {b.top.map((r) => (
-                  <li key={r.rank}><span>#{r.rank}</span><b>{r.name}</b><span>{r.sales} sales</span><span>{r.rate}%</span></li>
+                  <li key={r.rank}><span>#{r.rank}</span><b>{r.name}</b><span>{r.sales} sales</span><span>${Math.round(r.earned)} earned · {r.rate}%</span></li>
                 ))}
               </ol>
             )}

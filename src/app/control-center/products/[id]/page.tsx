@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useControl } from "@/lib/control/ControlProvider";
 import { newId, slugify } from "@/lib/control/types";
 import { readVideoAspect, uploadFile } from "@/lib/control/upload";
+import { removePlainBackground } from "@/lib/control/removeBg";
 import type { Product } from "@/lib/catalog/types";
 
 const blank = (category: string): Product => ({
@@ -36,6 +37,7 @@ export default function ProductEditor() {
   const [progress, setProgress] = useState<Record<string, number>>({});
   const [message, setMessage] = useState("");
   const [saved, setSaved] = useState(false);
+  const [autoCut, setAutoCut] = useState(true);
   const started = useRef(false);
 
   useEffect(() => {
@@ -66,8 +68,26 @@ export default function ProductEditor() {
   };
   const list = (text: string) => text.split("\n").map((s) => s.trim()).filter(Boolean);
 
+  const cutOut = async (src: Blob | string) => {
+    setMessage("Removing the background…");
+    try {
+      const png = await removePlainBackground(src);
+      const url = await uploadFile(`products/${p.id}/${Date.now()}-cutout.png`, new File([png], "cutout.png", { type: "image/png" }), (pct) => setProgress((cur) => ({ ...cur, image: pct })));
+      set("imageUrl", url);
+      setMessage("Background removed.");
+    } catch (e) {
+      setMessage(e instanceof Error ? e.message : "Could not remove the background.");
+    } finally {
+      setProgress((cur) => ({ ...cur, image: 0 }));
+    }
+  };
+
   const upload = async (kind: "image" | "video", file: File) => {
     setMessage("");
+    if (kind === "image" && autoCut && file.type.startsWith("image/") && file.type !== "image/png") {
+      await cutOut(file);
+      return;
+    }
     try {
       const url = await uploadFile(`products/${p.id}/${Date.now()}-${file.name.replace(/[^\w.-]+/g, "_")}`, file, (pct) =>
         setProgress((cur) => ({ ...cur, [kind]: pct })),
@@ -146,6 +166,7 @@ export default function ProductEditor() {
           <label className="cc-field">Description<textarea value={p.description} onChange={(e) => set("description", e.target.value)} /></label>
           <div className="cc-row">
             <label className="cc-field">Price ({draft.settings.currency})<input type="number" min="0" step="0.01" value={p.price} onChange={(e) => set("price", Number(e.target.value))} /></label>
+            <label className="cc-field">Sale % on this product only (optional)<input type="number" min="0" max="90" step="1" value={p.discountPercent ?? ""} placeholder="e.g. 50" onChange={(e) => set("discountPercent", e.target.value === "" ? undefined : Math.max(0, Math.min(90, Number(e.target.value) || 0)))} /></label>
             <label className="cc-field">Stock<input type="number" min="0" step="1" value={p.stock} onChange={(e) => set("stock", Number(e.target.value))} /></label>
           </div>
           <label className="cc-field">Category
@@ -173,6 +194,8 @@ export default function ProductEditor() {
                 <input type="file" accept="image/*" onChange={(e) => e.target.files?.[0] && void upload("image", e.target.files[0])} />
               </label>
               {progress.image ? <div className="cc-bar"><span style={{ width: `${progress.image}%` }} /></div> : null}
+              <label className="cc-check"><input type="checkbox" checked={autoCut} onChange={(e) => setAutoCut(e.target.checked)} /> Remove a plain background automatically when I upload a photo (JPG/WebP)</label>
+              {p.imageUrl ? <button type="button" className="cc-btn cc-small" onClick={() => void cutOut(p.imageUrl as string)}>Remove background from this image</button> : null}
               <label className="cc-field">…or image URL<input value={p.imageUrl ?? ""} onChange={(e) => set("imageUrl", e.target.value || undefined)} placeholder="https://…" /></label>
               {p.imageUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element

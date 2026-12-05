@@ -6,9 +6,10 @@ import { doc, setDoc } from "firebase/firestore";
 import { useCustomer } from "@/components/store/CustomerProvider";
 import { db } from "@/lib/firebase/client";
 import { formatBase } from "@/lib/currency/store";
+import { accountNumberError, bankNameError, firstError, nameError, routingError, swiftIbanError } from "@/lib/validate";
+import PromoBar from "@/components/store/PromoBar";
 import { useMyAffiliate } from "@/lib/affiliate/useMyAffiliate";
 
-const BANKS = ["Access Bank", "GTBank", "First Bank", "UBA", "Zenith Bank", "OPay", "PalmPay", "Moniepoint", "Kuda", "Other bank"];
 const STATUS_LABEL = { pending: "Referred, not paid yet", unpaid: "Earned, awaiting payout", paid: "Paid to you", cancelled: "Cancelled" } as const;
 const mask = (n?: string) => (n ? `•••• ${n.slice(-4)}` : "");
 
@@ -18,7 +19,7 @@ export default function AffiliateDashboard() {
   const [rank, setRank] = useState<{ rank: number; rate: number; sales: number } | null>(null);
   const [copied, setCopied] = useState("");
   const [editing, setEditing] = useState(false);
-  const [f, setF] = useState({ accountName: "", accountNumber: "", bank: BANKS[0], country: "", routingNumber: "", swiftIban: "", note: "" });
+  const [f, setF] = useState({ accountName: "", accountNumber: "", bank: "", country: "", routingNumber: "", swiftIban: "", note: "" });
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState("");
 
@@ -28,7 +29,7 @@ export default function AffiliateDashboard() {
   }, [aff?.code]);
 
   useEffect(() => {
-    if (payout) setF((cur) => ({ ...cur, accountName: payout.accountName ?? "", accountNumber: "", bank: payout.bank ?? BANKS[0], country: payout.country ?? "", routingNumber: payout.routingNumber ?? "", swiftIban: payout.swiftIban ?? "", note: payout.note ?? "" }));
+    if (payout) setF((cur) => ({ ...cur, accountName: payout.accountName ?? "", accountNumber: "", bank: payout.bank ?? "", country: payout.country ?? "", routingNumber: payout.routingNumber ?? "", swiftIban: payout.swiftIban ?? "", note: payout.note ?? "" }));
   }, [payout]);
 
   if (loading) return <main className="inner"><div className="aff-card glass"><p>Loading…</p></div></main>;
@@ -72,7 +73,8 @@ export default function AffiliateDashboard() {
     setMsg("");
     try {
       const number = f.accountNumber.trim() || (editing && payout?.accountNumber ? payout.accountNumber : "");
-      if (!f.accountName.trim() || !number) throw new Error("Please enter the account name and account number.");
+      const bad = firstError(nameError(f.accountName, "account name (as it appears at your bank)"), bankNameError(f.bank), accountNumberError(number), routingError(f.routingNumber), swiftIbanError(f.swiftIban));
+      if (bad) throw new Error(bad);
       await setDoc(doc(db, "affiliate_payout", c.user.uid), {
         uid: c.user.uid,
         name: aff.name,
@@ -82,7 +84,7 @@ export default function AffiliateDashboard() {
         bank: f.bank,
         country: f.country.trim(),
         routingNumber: f.routingNumber.trim(),
-        swiftIban: f.swiftIban.trim(),
+        swiftIban: f.swiftIban.replace(/\s/g, "").toUpperCase(),
         note: f.note.trim().slice(0, 300),
         confirmedAt: Date.now(),
         updatedAt: Date.now(),
@@ -100,6 +102,7 @@ export default function AffiliateDashboard() {
   return (
     <main className="inner">
       <div className="aff-card glass">
+        <PromoBar audience="affiliates" />
         <p className="aff-kicker">Affiliate dashboard</p>
         <h1>Hi {aff.name.split(/\s+/)[0]}</h1>
         <div className="aff-code">{aff.code}</div>
@@ -133,17 +136,15 @@ export default function AffiliateDashboard() {
           </>
         ) : (
           <form className="aff-form" onSubmit={save}>
-            <label>Account name<input value={f.accountName} onChange={(e) => setF({ ...f, accountName: e.target.value })} required /></label>
-            <label>Bank or wallet
-              <select value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })}>{BANKS.map((b) => <option key={b}>{b}</option>)}</select>
+            <label>Account holder&apos;s legal name (exactly as at your bank)<input value={f.accountName} onChange={(e) => setF({ ...f, accountName: e.target.value })} required maxLength={80} /></label>
+            <label>Bank or wallet name<input value={f.bank} onChange={(e) => setF({ ...f, bank: e.target.value })} required maxLength={80} placeholder="Type the name of your bank" /></label>
+            <label>Account number / IBAN{editing && payout?.accountNumber ? ` (currently ${mask(payout.accountNumber)}, leave empty to keep)` : ""}
+              <input value={f.accountNumber} onChange={(e) => setF({ ...f, accountNumber: e.target.value.replace(/[^A-Za-z0-9 \-]/g, "") })} maxLength={40} autoComplete="off" />
             </label>
-            <label>Account number{editing && payout?.accountNumber ? ` (currently ${mask(payout.accountNumber)}, leave empty to keep)` : ""}
-              <input value={f.accountNumber} onChange={(e) => setF({ ...f, accountNumber: e.target.value })} inputMode="numeric" autoComplete="off" />
-            </label>
-            <label>Country<input value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} /></label>
-            <label>Routing / sort code (outside Nigeria)<input value={f.routingNumber} onChange={(e) => setF({ ...f, routingNumber: e.target.value })} /></label>
-            <label>SWIFT / IBAN (international)<input value={f.swiftIban} onChange={(e) => setF({ ...f, swiftIban: e.target.value })} /></label>
-            <label>Note (optional)<input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={300} /></label>
+            <label>Country of the account<input value={f.country} onChange={(e) => setF({ ...f, country: e.target.value })} maxLength={60} required /></label>
+            <label>Routing number / sort code / branch code (if your country uses one)<input value={f.routingNumber} onChange={(e) => setF({ ...f, routingNumber: e.target.value })} maxLength={14} /></label>
+            <label>SWIFT / BIC code (for international transfers)<input value={f.swiftIban} onChange={(e) => setF({ ...f, swiftIban: e.target.value })} maxLength={34} /></label>
+            <label>Anything else we need to pay you (optional)<input value={f.note} onChange={(e) => setF({ ...f, note: e.target.value })} maxLength={300} /></label>
             <button className="btn-glass btn-strong" disabled={saving}>{saving ? "Sending…" : "Confirm and send to the store"}</button>
           </form>
         )}
