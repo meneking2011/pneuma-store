@@ -19,7 +19,7 @@ export function useMyAffiliate() {
   useEffect(() => {
     if (!ready) return;
     if (!user || !db) {
-      setAff(null);
+      queueMicrotask(() => setAff(null));
       return;
     }
     const offs = [

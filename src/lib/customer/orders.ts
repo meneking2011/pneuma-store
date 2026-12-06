@@ -10,7 +10,7 @@ export function useMyOrders(uid: string | undefined) {
   const [orders, setOrders] = useState<AdminOrder[] | null>(null);
   useEffect(() => {
     if (!uid || !db) {
-      setOrders([]);
+      queueMicrotask(() => setOrders([]));
       return;
     }
     // One equality filter only, so no composite index is needed. Sorted here instead.

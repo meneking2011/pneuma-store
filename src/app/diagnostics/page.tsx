@@ -17,9 +17,10 @@ export default function Diagnostics() {
   useEffect(() => {
     try {
       const c = document.createElement("canvas");
-      setWebgl(c.getContext("webgl") || c.getContext("experimental-webgl") ? "available" : "NOT available (posters are shown instead)");
+      const result = c.getContext("webgl") || c.getContext("experimental-webgl") ? "available" : "NOT available (posters are shown instead)";
+      queueMicrotask(() => setWebgl(result));
     } catch {
-      setWebgl("NOT available");
+      queueMicrotask(() => setWebgl("NOT available"));
     }
   }, []);
 

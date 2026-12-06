@@ -14,6 +14,7 @@ import { collection, doc, getDoc, getDocs, setDoc, writeBatch, type WriteBatch }
 import { auth, db, isFirebaseConfigured } from "../firebase/controlClient";
 import { useStore } from "../../components/store/StoreProvider";
 import { DEFAULT_SETTINGS } from "../catalog/live";
+import { IMPORTED_PRODUCT_SOURCES, IMPORTED_SOLAR_PRODUCTS } from "../catalog/demo";
 import { STORE } from "../catalog/settings";
 import { mergeAffiliate } from "../affiliate/config";
 import type { Draft, Privates } from "./types";
@@ -64,6 +65,14 @@ const LOCAL_KEY = "pneuma.cc.draft.v1";
 const withDefaults = (d: Draft): Draft => ({ ...d, affiliate: mergeAffiliate((d as Partial<Draft>).affiliate) });
 const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const EMPTY_PRIVATES: Privates = { sources: {}, secrets: {} };
+const mergeImportedProducts = (products: Draft["products"]) => {
+  const existingIds = new Set(products.map((product) => product.id));
+  return [...products, ...IMPORTED_SOLAR_PRODUCTS.filter((product) => !existingIds.has(product.id))];
+};
+const mergeImportedSources = (sources: Privates["sources"]): Privates["sources"] => ({
+  ...IMPORTED_PRODUCT_SOURCES,
+  ...sources,
+});
 
 type LocalSnapshot = { draft: Draft; privates: Privates; unpublished: boolean };
 
@@ -84,7 +93,9 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
 
   // Without Firebase there is nothing to sign in to: the preview link (?preview=1) opens the editor in this browser only.
   useEffect(() => {
-    if (!configured && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1") setAccess("local");
+    if (!configured && typeof window !== "undefined" && new URLSearchParams(window.location.search).get("preview") === "1") {
+      queueMicrotask(() => setAccess("local"));
+    }
   }, [configured]);
   const [user, setUser] = useState<User | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -127,7 +138,7 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
     loadedRef.current = true;
 
     const seed = (): Draft => ({
-      products: clean(store.products),
+      products: mergeImportedProducts(clean(store.products)),
       categories: clean(store.categories),
       promos: clean(store.promos),
       payments: clean(store.payments),
@@ -149,37 +160,47 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
             sources: (src.exists() ? (src.data().byProduct as Privates["sources"]) : undefined) ?? {},
             secrets: (sec.exists() ? (sec.data().secrets as Privates["secrets"]) : undefined) ?? {},
           };
-          setPrivates(priv);
+          setPrivates({ ...priv, sources: mergeImportedSources(priv.sources) });
           if (d.exists()) {
             const data = d.data();
             const { dirty, updatedAt, publishedAt, ...rest } = data as Draft & { dirty?: boolean; updatedAt?: number; publishedAt?: number };
             void updatedAt;
             // A newer local copy (edits made while offline or before saving finished) wins.
-            if (local && local.unpublished && local.draft) {
-              setDraft(withDefaults(local.draft));
-              setUnpublished(true);
-              dirtyRef.current = true;
-              setSaveState("saving");
-            } else {
-              setDraft(withDefaults(rest as Draft));
-              setUnpublished(Boolean(dirty));
-            }
+            const useLocal = Boolean(local?.unpublished && local.draft);
+            const base = useLocal ? local!.draft : (rest as Draft);
+            const products = mergeImportedProducts(base.products);
+            const addedImportedProducts = products.length > base.products.length;
+            setDraft(withDefaults({ ...base, products }));
+            setUnpublished(useLocal || Boolean(dirty) || addedImportedProducts);
+            dirtyRef.current = useLocal || addedImportedProducts;
+            if (useLocal) setSaveState("saving");
             setLastPublished(typeof publishedAt === "number" ? publishedAt : null);
           } else {
-            setDraft(local?.draft ? withDefaults(local.draft) : seed());
-            setUnpublished(local?.unpublished ?? store.isDemo);
+            const base = local?.draft ?? seed();
+            const products = mergeImportedProducts(base.products);
+            const addedImportedProducts = products.length > base.products.length;
+            setDraft(withDefaults({ ...base, products }));
+            setPrivates({ ...(local?.privates ?? priv), sources: mergeImportedSources(local?.privates?.sources ?? priv.sources) });
+            setUnpublished(Boolean(local?.unpublished ?? store.isDemo) || addedImportedProducts);
             dirtyRef.current = true; // write the first draft to Firestore
           }
         } catch {
-          setDraft(local?.draft ? withDefaults(local.draft) : seed());
+          const base = local?.draft ?? seed();
+          const products = mergeImportedProducts(base.products);
+          setDraft(withDefaults({ ...base, products }));
+          setPrivates({ ...(local?.privates ?? EMPTY_PRIVATES), sources: mergeImportedSources(local?.privates?.sources ?? {}) });
           setUnpublished(true);
           setSaveError("Could not read the saved draft from Firestore. Showing the copy saved in this browser.");
           setSaveState("error");
         }
       } else {
-        setDraft(local?.draft ? withDefaults(local.draft) : seed());
-        setPrivates(local?.privates ?? EMPTY_PRIVATES);
-        setUnpublished(local?.unpublished ?? true);
+        const base = local?.draft ?? seed();
+        const products = mergeImportedProducts(base.products);
+        const addedImportedProducts = products.length > base.products.length;
+        setDraft(withDefaults({ ...base, products }));
+        setPrivates({ ...(local?.privates ?? EMPTY_PRIVATES), sources: mergeImportedSources(local?.privates?.sources ?? {}) });
+        setUnpublished(Boolean(local?.unpublished ?? true) || addedImportedProducts);
+        dirtyRef.current = addedImportedProducts;
       }
     })();
   }, [access, store]);

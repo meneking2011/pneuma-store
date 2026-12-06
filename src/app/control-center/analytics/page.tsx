@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useAnalytics } from "@/lib/control/data";
 
 const RANGES: { id: string; label: string; ms: number }[] = [
@@ -15,10 +15,16 @@ const top = (map: Map<string, number>, n = 8) => [...map.entries()].sort((a, b) 
 export default function AnalyticsPage() {
   const { events, loading } = useAnalytics();
   const [range, setRange] = useState("7d");
+  const [now, setNow] = useState(0);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setNow(Date.now()), 0);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   const data = useMemo(() => {
     const ms = RANGES.find((r) => r.id === range)?.ms ?? Infinity;
-    const cutoff = Date.now() - ms;
+    const cutoff = now - ms;
     const list = events.filter((e) => e.t >= cutoff);
     const visits = list.filter((e) => e.type === "visit");
     const clicks = list.filter((e) => e.type === "click");
@@ -51,7 +57,7 @@ export default function AnalyticsPage() {
       labels: top(labels),
       recent: [...list].sort((a, b) => b.t - a.t).slice(0, 25),
     };
-  }, [events, range]);
+  }, [events, now, range]);
 
   return (
     <>

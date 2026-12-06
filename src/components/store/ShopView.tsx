@@ -19,7 +19,7 @@ function Showcase({ items }: { items: Product[] }) {
   const startX = useRef<number | null>(null);
 
   useEffect(() => {
-    setSel(0);
+    queueMicrotask(() => setSel(0));
   }, [items.length]);
 
   if (items.length === 0) return null;

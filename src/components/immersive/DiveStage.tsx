@@ -110,13 +110,18 @@ export default function DiveStage() {
 
   // Capability checks and live Firestore content.
   useEffect(() => {
-    setReduced(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let hasWebgl = false;
     try {
       const probe = document.createElement("canvas");
-      setWebgl(Boolean(probe.getContext("webgl2") || probe.getContext("webgl")));
+      hasWebgl = Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
     } catch {
-      setWebgl(false);
+      hasWebgl = false;
     }
+    queueMicrotask(() => {
+      setReduced(reducedMotion);
+      setWebgl(hasWebgl);
+    });
     const stopHome = subscribeToSiteHome(setHome);
     return () => {
       stopHome?.();

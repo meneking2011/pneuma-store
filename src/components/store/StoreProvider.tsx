@@ -63,12 +63,15 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
       const raw = localStorage.getItem("pneuma.cart");
       if (raw) {
         const parsed: unknown = JSON.parse(raw);
-        if (Array.isArray(parsed)) setLines(parsed.filter(isLine));
+        if (Array.isArray(parsed)) {
+          const restoredLines = parsed.filter(isLine);
+          queueMicrotask(() => setLines(restoredLines));
+        }
       }
     } catch {
       /* storage unavailable: start empty */
     }
-    setHydrated(true);
+    queueMicrotask(() => setHydrated(true));
   }, []);
 
   useEffect(() => {

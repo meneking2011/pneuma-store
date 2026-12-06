@@ -18,7 +18,10 @@ export default function AuthModal() {
   const [busy, setBusy] = useState(false);
   const [refCode, setRefCode] = useState("");
   useEffect(() => {
-    if (c.authOpen) setRefCode(getRef());
+    if (c.authOpen) {
+      const refCode = getRef();
+      queueMicrotask(() => setRefCode(refCode));
+    }
   }, [c.authOpen]);
 
   useEffect(() => {
@@ -30,9 +33,11 @@ export default function AuthModal() {
 
   useEffect(() => {
     if (!c.authOpen) {
-      setError("");
-      setInfo("");
-      setPassword("");
+      queueMicrotask(() => {
+        setError("");
+        setInfo("");
+        setPassword("");
+      });
     }
   }, [c.authOpen]);
 

@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { useControl } from "@/lib/control/ControlProvider";
 import type { BankTransfer, PaymentMethodCfg } from "@/lib/catalog/live";
 
@@ -28,7 +27,7 @@ export default function PaymentsPage() {
 
       <div className="cc-card">
         <h2>What makes Stripe and Paystack actually work</h2>
-        <p className="cc-muted">Customers pay on Stripe's or Paystack's own secure page (the site never sees card numbers). For that, the server needs these, all of which you enter or set once:</p>
+        <p className="cc-muted">Customers pay on Stripe&apos;s or Paystack&apos;s own secure page (the site never sees card numbers). For that, the server needs these, all of which you enter or set once:</p>
         <ol className="cc-steps">
           <li><b>Stripe secret key</b> (<code>sk_live_…</code>, or <code>sk_test_…</code> to practise) in the Stripe card below. The public key alone is not enough.</li>
           <li><b>Stripe webhook:</b> in Stripe → Developers → Webhooks → Add endpoint → URL <code className="cc-copy">{origin}/api/webhooks/stripe</code> → events <code>checkout.session.completed</code> and <code>checkout.session.async_payment_succeeded</code>. Paste its signing secret (<code>whsec_…</code>) in the field below.</li>
@@ -36,7 +35,7 @@ export default function PaymentsPage() {
           <li><b>One Vercel setting:</b> <code>FIREBASE_SERVICE_ACCOUNT</code> (the Firebase service-account JSON). It lets the server check prices and save orders. Without it, checkout says it is not connected.</li>
           <li>Press <b>Save now</b> here, then <b>Publish</b> so the checkout shows the methods you switched on.</li>
         </ol>
-        <p className="cc-muted">If you prefer, the secret keys can live only in Vercel as <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code> and <code>PAYSTACK_SECRET_KEY</code>. Those win over what is saved here. PayPal is not connected yet.</p>
+        <p className="cc-muted">If you prefer, the secret keys can live only in Vercel as <code>STRIPE_SECRET_KEY</code>, <code>STRIPE_WEBHOOK_SECRET</code> and <code>PAYSTACK_SECRET_KEY</code>. Those win over what is saved here. PayPal isn&apos;t connected yet.</p>
       </div>
 
       <div className="cc-grid2">
