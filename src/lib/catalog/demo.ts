@@ -71,4 +71,57 @@ export const DEMO_PRODUCTS: Product[] = [
     video: "/media/products/solar-fan",
     videoAspect: 0.4834,
   },
+  {
+    id: "tilecc-camping-solar-50000mah",
+    slug: "tilecc-camping-solar-50000mah-power-bank",
+    title: "TiLECC Outdoor Camping Solar 50000mAh Power Bank - 22.5W / PD20W Fast Charging, Detachable Dual Cables, LED Light",
+    tagline: "High-capacity solar charging for off-grid adventures",
+    description: "Solar charging panel, 22.5W / PD20W dual fast charging, detachable dual cables, charge up to 7 devices, LED spotlight, 9-layer safety protection, orange carry handle, 149x71.5x66mm.",
+    collection: "solar",
+    price: 45,
+    accent: "#F97316",
+    variants: ["Standard"],
+    benefits: ["50000mAh capacity", "22.5W / PD20W fast charging", "Detachable dual cables", "Charge up to 7 devices", "LED spotlight", "9-layer safety protection", "Orange carry handle"],
+    stock: 10,
+  },
+  {
+    id: "generic-black-solar-20000mah",
+    slug: "black-solar-power-bank-20000mah-multi-cables",
+    title: "Black Solar Power Bank 20000mAh with LED Light, Multi Ports & Multi Cables",
+    tagline: "Portable solar power with a built-in flashlight",
+    description: "True 20000mAh, solar charging, built-in LED flashlight, multi USB ports and built-in multi cables, matte black scratch-resistant shell, lightweight and portable.",
+    collection: "solar",
+    price: 29,
+    accent: "#64748B",
+    variants: ["Standard"],
+    benefits: ["True 20000mAh capacity", "Solar charging", "Built-in LED flashlight", "Multi USB ports and cables", "Matte black scratch-resistant shell", "Lightweight and portable"],
+    stock: 10,
+  },
+  {
+    id: "tilecc-solar-30000mah-four-cables",
+    slug: "tilecc-30000mah-solar-power-bank-four-cables",
+    title: "TiLECC 30000mAh Solar Power Bank with 4 Built-in Cables - LED Display & Flashlight",
+    tagline: "Four built-in cables and a clear digital display",
+    description: "30000mAh, solar + cable charging, 4 built-in cables (Type-C, Lightning, Micro-USB, USB), simultaneous 5V/2A output, smart digital display, LED camping light, 10 layers safety protection, 145.6x68.9x32mm.",
+    collection: "solar",
+    price: 35,
+    accent: "#0EA5A4",
+    variants: ["Standard"],
+    benefits: ["30000mAh capacity", "Solar and cable charging", "4 built-in cables: Type-C, Lightning, Micro-USB and USB", "Simultaneous 5V/2A output", "Smart digital display", "LED camping light", "10-layer safety protection"],
+    stock: 10,
+  },
 ];
+
+export const IMPORTED_SOLAR_PRODUCTS = DEMO_PRODUCTS.filter((product) =>
+  [
+    "tilecc-camping-solar-50000mah",
+    "generic-black-solar-20000mah",
+    "tilecc-solar-30000mah-four-cables",
+  ].includes(product.id),
+);
+
+export const IMPORTED_PRODUCT_SOURCES: Record<string, { sourceUrl: string; note: string }> = {
+  "tilecc-camping-solar-50000mah": { sourceUrl: "https://www.jumia.com.ng/catalog/productimagezoom/sku/TI527EA83SWRNNAFAMZ/image/7/", note: "" },
+  "generic-black-solar-20000mah": { sourceUrl: "https://www.jumia.com.ng/catalog/productimagezoom/sku/GE779EA7E6J4VNAFAMZ/image/4/", note: "" },
+  "tilecc-solar-30000mah-four-cables": { sourceUrl: "https://www.jumia.com.ng/catalog/productimagezoom/sku/TI527EA7A18IRNAFAMZ/image/1/", note: "" },
+};
