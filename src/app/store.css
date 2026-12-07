@@ -39,7 +39,7 @@ body::before {
 .hero-v-shade { position: absolute; inset: 0; z-index: -1; pointer-events: none; background: linear-gradient(90deg, rgba(5, 10, 31, 0.82) 0%, rgba(5, 10, 31, 0.45) 34%, transparent 62%), linear-gradient(0deg, #050a1f 0%, transparent 18%); }
 .hero-v-stage { position: absolute; inset: 0; z-index: 2; touch-action: pan-y; }
 .hero-v-item { position: absolute; left: 0; top: 0; transform-origin: 50% 36%; will-change: transform, opacity; }
-.hero-v-label { position: absolute; left: 50%; translate: -50% 0; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; opacity: var(--label, 0); transition: opacity 0.2s; white-space: nowrap; }
+.hero-v-label { position: absolute; left: 50%; translate: -50% 0; transform: scale(var(--label-scale, 1)); transform-origin: top center; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; opacity: var(--label, 0); transition: opacity 0.2s; white-space: nowrap; }
 .hero-v-name { font: 700 clamp(15px, 1.6vw, 20px) var(--font-jakarta), sans-serif; letter-spacing: -0.01em; }
 .hero-v-label b { color: #9eeaff; font-size: 15px; }
 .hero-v-label .btn-glass { min-height: 46px; padding: 0 26px; font-size: 14px; letter-spacing: 0.01em; }
