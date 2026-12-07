@@ -2,7 +2,7 @@
 
 > **This is the single source of truth.** Any person or AI agent (Claude, Grok, ChatGPT, v0, a human developer) must read this whole file before touching the project, and must update the "Status" and "Change log" sections when they finish. If the code and this file disagree, verify the code, then fix this file.
 
-Last updated: 2026-12-05 (update 7) by v0.
+Last updated: 2026-12-07 (update 8) by v0.
 
 ---
 
@@ -97,7 +97,7 @@ Public read is allowed **only** where noted; everything else requires a Firebase
 - **Control Center data (all admin-only):** `admins/{uid}` (existence = admin; created by hand), `cc_draft/state` (the whole draft: products, categories, promos, payments, settings, reviews, `dirty`, `publishedAt`), `cc_private/sources` (`byProduct[id] = {sourceUrl, note}`: where each product was found; never published), `cc_private/payments` (`secrets`: payment secret keys; never published), `orders/{id}` (`number, createdAt, customerName, email, productId, productTitle, imageUrl, amount, method, status`), `analytics_batches/{id}` (public CREATE only; `ip, deviceId, ua, country, at, events[{t,type,path,label}]`).
 - **Published by the Publish button:** every draft product is written to `products/{id}` with `status` `"published"` (or `"hidden"` when switched off); products deleted in the draft are deleted live; everything else goes to `site_content/live` (`categories, promos, payments, settings, reviews, publishedAt`).
 - Product extra fields: `collection` is any category slug; `videoUrl` (uploaded clip URL, wins over `video`); `videoMode` `"matte"` or `"key"`; `hidden`.
-- If Firestore has **zero** published products (or is not configured), the site shows the 4 demo products from `src/lib/catalog/demo.ts` (no on-screen "demo" label: the founder asked for none on the storefront).
+- If Firestore has **zero** published products (or is not configured), the site shows the bundled catalogue from `src/lib/catalog/demo.ts` (no on-screen "demo" label: the founder asked for none on the storefront). Curated solar and recovery products are appended to non-empty live catalogues and remain checkout fallbacks.
 
 ## 6. Environment variables (set in Vercel → Settings → Environment Variables)
 
@@ -129,7 +129,7 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 
 | Area | State |
 |---|---|
-| Storefront, checkout, affiliates, and Control Center | `pnpm run typecheck` and `pnpm run build` pass after update 7. Browser verified add-to-bag and checkout rejection of a phone number without country code. `pnpm run lint` reports 24 findings (mostly existing React hook/purity patterns); live payments and Firebase publishing remain unverified. |
+| Storefront, checkout, affiliates, and Control Center | Update 8 adds six USD recovery products with transparent product images, displays products in rotating groups of three in the vortex, sets vortex video playback to 0.9×, and lengthens the product journey to 23 seconds. `pnpm run typecheck` and targeted ESLint pass; browser verified the product page, add-to-bag, USD price and separate delivery. Live Firebase publishing remains unverified. |
 | Cloudinary uploads | Unsigned upload code is configured to use the provided cloud name and preset; live upload not exercised. |
 | Firebase | Environment variables are available. Project rules, auth setup, and live data operations have not been verified in this session. |
 | Payments | Server routes are included. Live provider payments remain untested. PayPal is not built. |
@@ -232,6 +232,7 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 
 ## 14. Change log
 
+- 2026-12-07 (v0, update 8): added six recovery products with locally bundled transparent cutouts and private supplier links; bundled product catalogues now join live products in rotating hero groups; vortex video plays at 0.9× and each product journey lengthened from 20 to 23 seconds. Prices remain USD base prices, shoppers see location-based conversion, and shipping stays separate.
 - 2026-11-30 (Claude, session 4): currency auto-detect + header dropdown; owner-set free-delivery rules; Order ID + Tracking ID, `/track`, Resend emails with logo; owner-only order-status route; demo values removed from Control Center; deeper/glassier/larger hero Add to cart; lazy-loaded dive; `V0-FIREBASE-PROMPT.md`. Unbuilt, untested.
 
 - 2026-11-29 (Claude, session 3): Pneumora logo + favicons + Brand component; owner-only Control Center login (email/password, Google, reset; rules hardened); Save-now button, uploads always enabled; shopper accounts (modal at Checkout, Google, guest, profile, bookmarks, order tracking); server payments (`/api/checkout`, Stripe + Paystack webhooks, bank transfer, order tracking editor in admin); `WIRING.md` added with the prompt for Vercel. Unbuilt.
