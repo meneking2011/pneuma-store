@@ -6,7 +6,7 @@ import { secret, toMinor } from "@/lib/server/payments";
 import { deliveryCost, normalizeFreeDelivery } from "@/lib/catalog/delivery";
 import { sendOrderEmail } from "@/lib/server/email";
 import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type StoreSettings } from "@/lib/catalog/live";
-import { DEMO_PRODUCTS } from "@/lib/catalog/demo";
+import { DEMO_PRODUCTS, IMPORTED_SOLAR_PRODUCTS } from "@/lib/catalog/demo";
 import { addressError, emailError, firstError, nameError, normalizePhone, phoneError, placeError, postcodeError } from "@/lib/validate";
 import { convert } from "@/lib/server/rates";
 import { createPendingReferral, getAffiliateConfig, lookupCode, normCode } from "@/lib/server/affiliate";
@@ -84,6 +84,16 @@ export async function POST(req: Request) {
     if (!productId || !(qty >= 1 && qty <= 99)) return fail("One of the items in your bag is not valid.");
     let doc = await getDocument(`products/${productId}`).catch(() => null);
     if (doc && doc.status !== "published") doc = null;
+    const importedSolar = IMPORTED_SOLAR_PRODUCTS.find((product) => product.id === productId);
+    if (doc && importedSolar) {
+      doc = {
+        ...doc,
+        title: importedSolar.title,
+        price: importedSolar.price,
+        imageUrl: doc.imageUrl ?? importedSolar.imageUrl,
+        stock: doc.stock ?? importedSolar.stock,
+      };
+    }
     if (!doc) {
       const demo = DEMO_PRODUCTS.find((p) => p.id === productId);
       if (demo) doc = { title: demo.title, price: demo.price, imageUrl: demo.imageUrl, stock: demo.stock };

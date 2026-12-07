@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { subscribeToPublishedProducts } from "../../lib/firebase/products";
 import { subscribeToLive } from "../../lib/firebase/siteContent";
-import { DEMO_PRODUCTS } from "../../lib/catalog/demo";
+import { DEMO_PRODUCTS, IMPORTED_SOLAR_PRODUCTS } from "../../lib/catalog/demo";
 import { toProduct } from "../../lib/catalog/map";
 import { DEFAULT_CATEGORIES, type Category, type Product } from "../../lib/catalog/types";
 import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type Promo, type Review } from "../../lib/catalog/live";
@@ -42,6 +42,30 @@ export function useStore(): StoreContext {
 const isLine = (v: unknown): v is CartLine => {
   const l = v as CartLine;
   return !!l && typeof l.productId === "string" && typeof l.variant === "string" && typeof l.qty === "number" && l.qty > 0;
+};
+
+const withImportedSolarProducts = (products: Product[]): Product[] => {
+  const importedById = new Map(IMPORTED_SOLAR_PRODUCTS.map((product) => [product.id, product]));
+  const productIds = new Set(products.map((product) => product.id));
+  const normalized = products.map((product) => {
+    const imported = importedById.get(product.id);
+    if (!imported) return product;
+    return {
+      ...product,
+      title: imported.title,
+      tagline: imported.tagline,
+      description: imported.description,
+      collection: imported.collection,
+      price: imported.price,
+      accent: imported.accent,
+      variants: imported.variants,
+      benefits: imported.benefits,
+      imageUrl: product.imageUrl ?? imported.imageUrl,
+      video: product.video ?? imported.video,
+      videoAspect: product.videoAspect ?? imported.videoAspect,
+    };
+  });
+  return [...normalized, ...IMPORTED_SOLAR_PRODUCTS.filter((product) => !productIds.has(product.id))];
 };
 
 export default function StoreProvider({ children }: { children: ReactNode }) {
@@ -136,7 +160,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   const clearCart = useCallback(() => setLines([]), []);
 
   const value = useMemo<StoreContext>(() => {
-    const products = live === null ? [] : live.length > 0 ? live : DEMO_PRODUCTS;
+    const products = live === null ? [] : live.length > 0 ? withImportedSolarProducts(live) : DEMO_PRODUCTS;
     return {
       products,
       categories: published.categories,
