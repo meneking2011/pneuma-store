@@ -7,6 +7,7 @@ import { useStore } from "./StoreProvider";
 import { useCapabilities } from "./useCapabilities";
 import AlphaVideo from "./AlphaVideo";
 import { hasHeroMedia } from "../../lib/catalog/types";
+import { IMPORTED_SOLAR_PRODUCTS } from "../../lib/catalog/demo";
 
 /**
  * Hero: the supplied vortex video fills the screen and products emerge from its eye,
@@ -17,6 +18,7 @@ import { hasHeroMedia } from "../../lib/catalog/types";
 
 const K = 1.4; // must match AlphaVideo's REFLECT
 const LOOP_SECONDS = 20; // one product's full journey
+const IMPORTED_SOLAR_IDS = new Set(IMPORTED_SOLAR_PRODUCTS.map((product) => product.id));
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a), 0, 1);
@@ -31,7 +33,7 @@ function journey(p: number, mobile: boolean) {
   const y = mobile ? 0.47 + e * 0.2 + swirl : 0.45 + e * 0.12 + swirl;
   const scale = 0.12 + 0.88 * Math.pow(p, 0.85);
   const opacity = smooth(0, 0.12, p) * (1 - smooth(0.82, 0.98, p));
-  const labelOpacity = smooth(0.5, 0.64, p) * (1 - smooth(0.8, 0.9, p));
+  const labelOpacity = smooth(0.55, 0.6, p) * (1 - smooth(0.68, 0.73, p));
   return { x, y, scale, opacity, labelOpacity };
 }
 
@@ -43,7 +45,11 @@ export default function HeroVortex() {
   const boost = useRef(0);
   const hovering = useRef(false);
 
-  const featured = useMemo(() => products.filter(hasHeroMedia).slice(0, 4), [products]);
+  const featured = useMemo(() => {
+    const eligible = products.filter((product) => !product.hidden && hasHeroMedia(product));
+    const solar = eligible.filter((product) => IMPORTED_SOLAR_IDS.has(product.id));
+    return solar.length > 0 ? solar : eligible.slice(0, 4);
+  }, [products]);
   const still = !caps.ready || caps.reduced || !caps.webgl;
 
   useEffect(() => {

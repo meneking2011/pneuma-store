@@ -65,9 +65,29 @@ const LOCAL_KEY = "pneuma.cc.draft.v1";
 const withDefaults = (d: Draft): Draft => ({ ...d, affiliate: mergeAffiliate((d as Partial<Draft>).affiliate) });
 const clean = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;
 const EMPTY_PRIVATES: Privates = { sources: {}, secrets: {} };
+const LEGACY_IMPORTED_TITLES: Record<string, string> = {
+  "tilecc-camping-solar-50000mah": "TiLECC Outdoor Camping Solar 50000mAh Power Bank - 22.5W / PD20W Fast Charging, Detachable Dual Cables, LED Light",
+  "generic-black-solar-20000mah": "Black Solar Power Bank 20000mAh with LED Light, Multi Ports & Multi Cables",
+  "tilecc-solar-30000mah-four-cables": "TiLECC 30000mAh Solar Power Bank with 4 Built-in Cables - LED Display & Flashlight",
+};
 const mergeImportedProducts = (products: Draft["products"]) => {
+  const importedById = new Map(IMPORTED_SOLAR_PRODUCTS.map((product) => [product.id, product]));
   const existingIds = new Set(products.map((product) => product.id));
-  return [...products, ...IMPORTED_SOLAR_PRODUCTS.filter((product) => !existingIds.has(product.id))];
+  const updated = products.map((product) => {
+    const imported = importedById.get(product.id);
+    if (!imported || product.title !== LEGACY_IMPORTED_TITLES[product.id]) return product;
+    return {
+      ...product,
+      ...imported,
+      imageUrl: product.imageUrl ?? imported.imageUrl,
+      video: product.video ?? imported.video,
+      videoUrl: product.videoUrl,
+      videoAspect: product.videoAspect ?? imported.videoAspect,
+      stock: product.stock,
+      hidden: product.hidden,
+    };
+  });
+  return [...updated, ...IMPORTED_SOLAR_PRODUCTS.filter((product) => !existingIds.has(product.id))];
 };
 const mergeImportedSources = (sources: Privates["sources"]): Privates["sources"] => ({
   ...IMPORTED_PRODUCT_SOURCES,
