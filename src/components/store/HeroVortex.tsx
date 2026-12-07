@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import Price from "./Price";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "./StoreProvider";
 import { useCapabilities } from "./useCapabilities";
 import AlphaVideo from "./AlphaVideo";
 import { hasHeroMedia } from "../../lib/catalog/types";
-import { IMPORTED_SOLAR_PRODUCTS } from "../../lib/catalog/demo";
+import { IMPORTED_FEATURED_PRODUCTS } from "../../lib/catalog/demo";
 
 /**
  * Hero: the supplied vortex video fills the screen and products emerge from its eye,
@@ -17,8 +17,8 @@ import { IMPORTED_SOLAR_PRODUCTS } from "../../lib/catalog/demo";
  */
 
 const K = 1.4; // must match AlphaVideo's REFLECT
-const LOOP_SECONDS = 20; // one product's full journey
-const IMPORTED_SOLAR_IDS = new Set(IMPORTED_SOLAR_PRODUCTS.map((product) => product.id));
+const LOOP_SECONDS = 23; // one product's full journey
+const VORTEX_BATCH_SIZE = 3;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => {
   const t = clamp((v - a) / (b - a), 0, 1);
@@ -29,8 +29,8 @@ const smooth = (a: number, b: number, v: number) => {
 function journey(p: number, mobile: boolean) {
   const e = p * p * (3 - 2 * p) * 0.35 + p * 0.65; // eased but never stalls
   const swirl = (1 - p) * 0.06 * Math.sin(p * 9);
-  const x = mobile ? 0.5 - e * 0.36 : 0.73 - e * 0.36;
-  const y = mobile ? 0.47 + e * 0.2 + swirl : 0.45 + e * 0.12 + swirl;
+  const x = mobile ? 0.83 - e * 0.67 : 0.78 - e * 0.55;
+  const y = mobile ? 0.5 + e * 0.2 + swirl : 0.28 + e * 0.24 + swirl;
   const scale = 0.12 + 0.88 * Math.pow(p, 0.85);
   const opacity = smooth(0, 0.12, p) * (1 - smooth(0.82, 0.98, p));
   const labelOpacity = smooth(0.55, 0.6, p) * (1 - smooth(0.68, 0.73, p));
@@ -41,16 +41,37 @@ export default function HeroVortex() {
   const { products, addToCart, openDrawer, loading } = useStore();
   const caps = useCapabilities();
   const stageRef = useRef<HTMLDivElement>(null);
+  const vortexVideoRef = useRef<HTMLVideoElement>(null);
   const itemRefs = useRef<(HTMLDivElement | null)[]>([]);
   const boost = useRef(0);
   const hovering = useRef(false);
 
-  const featured = useMemo(() => {
+  const featuredPool = useMemo(() => {
     const eligible = products.filter((product) => !product.hidden && hasHeroMedia(product));
-    const solar = eligible.filter((product) => IMPORTED_SOLAR_IDS.has(product.id));
-    return solar.length > 0 ? solar : eligible.slice(0, 4);
+    const eligibleById = new Map(eligible.map((product) => [product.id, product]));
+    const imported = IMPORTED_FEATURED_PRODUCTS.flatMap((product) => {
+      const current = eligibleById.get(product.id);
+      return current ? [current] : [];
+    });
+    return imported.length > 0 ? imported : eligible.slice(0, 4);
   }, [products]);
+  const [featuredSet, setFeaturedSet] = useState(0);
+  const featured = useMemo(() => {
+    const start = featuredSet * VORTEX_BATCH_SIZE;
+    return featuredPool.slice(start, start + VORTEX_BATCH_SIZE);
+  }, [featuredPool, featuredSet]);
   const still = !caps.ready || caps.reduced || !caps.webgl;
+
+  useEffect(() => {
+    if (vortexVideoRef.current) vortexVideoRef.current.playbackRate = 0.9;
+  }, []);
+
+  useEffect(() => {
+    const setCount = Math.ceil(featuredPool.length / VORTEX_BATCH_SIZE);
+    if (!caps.ready || caps.reduced || setCount <= 1) return;
+    const timer = window.setInterval(() => setFeaturedSet((current) => (current + 1) % setCount), LOOP_SECONDS * 1000);
+    return () => window.clearInterval(timer);
+  }, [featuredPool.length, caps.ready, caps.reduced]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -135,6 +156,7 @@ export default function HeroVortex() {
   return (
     <section className="hero-v" aria-label="Pneuma">
       <video
+        ref={vortexVideoRef}
         className="hero-v-bg"
         autoPlay
         muted

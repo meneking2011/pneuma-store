@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { subscribeToPublishedProducts } from "../../lib/firebase/products";
 import { subscribeToLive } from "../../lib/firebase/siteContent";
-import { DEMO_PRODUCTS, IMPORTED_SOLAR_PRODUCTS } from "../../lib/catalog/demo";
+import { DEMO_PRODUCTS, IMPORTED_FEATURED_PRODUCTS } from "../../lib/catalog/demo";
 import { toProduct } from "../../lib/catalog/map";
 import { DEFAULT_CATEGORIES, type Category, type Product } from "../../lib/catalog/types";
 import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type Promo, type Review } from "../../lib/catalog/live";
@@ -44,8 +44,8 @@ const isLine = (v: unknown): v is CartLine => {
   return !!l && typeof l.productId === "string" && typeof l.variant === "string" && typeof l.qty === "number" && l.qty > 0;
 };
 
-const withImportedSolarProducts = (products: Product[]): Product[] => {
-  const importedById = new Map(IMPORTED_SOLAR_PRODUCTS.map((product) => [product.id, product]));
+const withImportedCatalogProducts = (products: Product[]): Product[] => {
+  const importedById = new Map(IMPORTED_FEATURED_PRODUCTS.map((product) => [product.id, product]));
   const productIds = new Set(products.map((product) => product.id));
   const normalized = products.map((product) => {
     const imported = importedById.get(product.id);
@@ -65,7 +65,7 @@ const withImportedSolarProducts = (products: Product[]): Product[] => {
       videoAspect: product.videoAspect ?? imported.videoAspect,
     };
   });
-  return [...normalized, ...IMPORTED_SOLAR_PRODUCTS.filter((product) => !productIds.has(product.id))];
+  return [...normalized, ...IMPORTED_FEATURED_PRODUCTS.filter((product) => !productIds.has(product.id))];
 };
 
 export default function StoreProvider({ children }: { children: ReactNode }) {
@@ -160,7 +160,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   const clearCart = useCallback(() => setLines([]), []);
 
   const value = useMemo<StoreContext>(() => {
-    const products = live === null ? [] : live.length > 0 ? withImportedSolarProducts(live) : DEMO_PRODUCTS;
+    const products = live === null ? [] : live.length > 0 ? withImportedCatalogProducts(live) : DEMO_PRODUCTS;
     return {
       products,
       categories: published.categories,
