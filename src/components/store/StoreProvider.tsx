@@ -45,27 +45,8 @@ const isLine = (v: unknown): v is CartLine => {
 };
 
 const withImportedCatalogProducts = (products: Product[]): Product[] => {
-  const importedById = new Map(IMPORTED_FEATURED_PRODUCTS.map((product) => [product.id, product]));
   const productIds = new Set(products.map((product) => product.id));
-  const normalized = products.map((product) => {
-    const imported = importedById.get(product.id);
-    if (!imported) return product;
-    return {
-      ...product,
-      title: imported.title,
-      tagline: imported.tagline,
-      description: imported.description,
-      collection: imported.collection,
-      price: imported.price,
-      accent: imported.accent,
-      variants: imported.variants,
-      benefits: imported.benefits,
-      imageUrl: product.imageUrl ?? imported.imageUrl,
-      video: product.video ?? imported.video,
-      videoAspect: product.videoAspect ?? imported.videoAspect,
-    };
-  });
-  return [...normalized, ...IMPORTED_FEATURED_PRODUCTS.filter((product) => !productIds.has(product.id))];
+  return [...products, ...IMPORTED_FEATURED_PRODUCTS.filter((product) => !productIds.has(product.id))];
 };
 
 export default function StoreProvider({ children }: { children: ReactNode }) {

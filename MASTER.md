@@ -129,7 +129,7 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 
 | Area | State |
 |---|---|
-| Storefront, checkout, affiliates, and Control Center | Update 8 adds six USD recovery products with transparent product images, displays products in rotating groups of three in the vortex, sets vortex video playback to 0.9×, and lengthens the product journey to 23 seconds. `pnpm run typecheck` and targeted ESLint pass; browser verified the product page, add-to-bag, USD price and separate delivery. Live Firebase publishing remains unverified. |
+| Storefront, checkout, affiliates, and Control Center | Update 9 preserves editable Firestore product details, restores published products missing from a clean Control Center draft, and cycles every visible product through the vortex once per loop with readable labels. `pnpm run typecheck`, targeted ESLint, and browser checks for product details and add-to-cart pass; live Firebase publishing remains unverified. |
 | Cloudinary uploads | Unsigned upload code is configured to use the provided cloud name and preset; live upload not exercised. |
 | Firebase | Environment variables are available. Project rules, auth setup, and live data operations have not been verified in this session. |
 | Payments | Server routes are included. Live provider payments remain untested. PayPal is not built. |
@@ -232,7 +232,8 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 
 ## 14. Change log
 
-- 2026-12-07 (v0, update 8): added six recovery products with locally bundled transparent cutouts and private supplier links; bundled product catalogues now join live products in rotating hero groups; vortex video plays at 0.9× and each product journey lengthened from 20 to 23 seconds. Prices remain USD base prices, shoppers see location-based conversion, and shipping stays separate.
+- 2026-12-07 (v0, update 9): storefront now keeps published product names, prices, and other editable fields instead of overwriting them with bundled catalog values; a clean Control Center draft is reconciled with published products missing from it; vortex cycles through all visible products once per loop and keeps names, prices, and add-to-cart labels visible for longer.
+- 2026-12-07 (v0, update 8): added six recovery products with locally bundled transparent cutouts and private supplier links; bundled product catalogues join live products as fallbacks; vortex video plays at 0.9× and each product journey lengthened from 20 to 23 seconds. Prices remain USD base prices, shoppers see location-based conversion, and shipping stays separate.
 - 2026-11-30 (Claude, session 4): currency auto-detect + header dropdown; owner-set free-delivery rules; Order ID + Tracking ID, `/track`, Resend emails with logo; owner-only order-status route; demo values removed from Control Center; deeper/glassier/larger hero Add to cart; lazy-loaded dive; `V0-FIREBASE-PROMPT.md`. Unbuilt, untested.
 
 - 2026-11-29 (Claude, session 3): Pneumora logo + favicons + Brand component; owner-only Control Center login (email/password, Google, reset; rules hardened); Save-now button, uploads always enabled; shopper accounts (modal at Checkout, Google, guest, profile, bookmarks, order tracking); server payments (`/api/checkout`, Stripe + Paystack webhooks, bank transfer, order tracking editor in admin); `WIRING.md` added with the prompt for Vercel. Unbuilt.

@@ -188,8 +188,12 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
             // A newer local copy (edits made while offline or before saving finished) wins.
             const useLocal = Boolean(local?.unpublished && local.draft);
             const base = useLocal ? local!.draft : (rest as Draft);
-            const products = mergeImportedProducts(base.products);
-            const addedImportedProducts = products.length > base.products.length;
+            const baseProducts = Array.isArray(base.products) ? base.products : [];
+            const liveProducts = !useLocal && !dirty
+              ? store.products.filter((product) => !baseProducts.some((draftProduct) => draftProduct.id === product.id))
+              : [];
+            const products = mergeImportedProducts([...baseProducts, ...liveProducts]);
+            const addedImportedProducts = products.length > baseProducts.length;
             setDraft(withDefaults({ ...base, products }));
             setUnpublished(useLocal || Boolean(dirty) || addedImportedProducts);
             dirtyRef.current = useLocal || addedImportedProducts;
