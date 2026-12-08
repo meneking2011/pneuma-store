@@ -1,6 +1,6 @@
-/**
- * Order emails. Uses Resend (free tier, plain REST, no npm package).
- * Needs two Vercel environment variables:
+/*
+ * Order emails. Uses Resend or Brevo (free tiers, plain REST, no npm package). See sendEmail below.
+ * Resend needs two Vercel environment variables:
  *   RESEND_API_KEY   from resend.com (secret, never in code)
  *   EMAIL_FROM       e.g.  Pneuma <orders@yourdomain.com>   (the domain must be verified in Resend)
  * If RESEND_API_KEY is missing, nothing is sent and the order still works.
@@ -87,21 +87,53 @@ ${ship ? `<p style="margin:14px 0 0;color:#8fa3c7;font-size:13px">Shipping to: <
   return { subject: `${storeName} · ${heading} · ${number}`, html, text };
 }
 
-/** Sends one email. Never throws: a mail problem must not break an order. */
+/**
+ * Sends one email. Never throws: a mail problem must not break an order.
+ * Option A (needs your own domain): Resend. RESEND_API_KEY + EMAIL_FROM.
+ * Option B (no domain needed): Brevo, free 300 emails a day. BREVO_API_KEY + BREVO_SENDER_EMAIL (a sender you verified in Brevo)
+ *   + optional BREVO_SENDER_NAME. Resend is used first when it is set up, otherwise Brevo.
+ */
 export async function sendEmail(to: string, subject: string, html: string, text: string): Promise<boolean> {
+  if (!to) return false;
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!key || !from || !to) return false;
-  try {
-    const res = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ from, to: [to], subject, html, text }),
-    });
-    return res.ok;
-  } catch {
-    return false;
+  if (key && from) {
+    try {
+      const res = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ from, to: [to], subject, html, text }),
+      });
+      if (!res.ok) console.error("[email] Resend refused:", res.status, await res.text().catch(() => ""));
+      return res.ok;
+    } catch (e) {
+      console.error("[email] Resend failed:", e);
+      return false;
+    }
   }
+  const brevoKey = process.env.BREVO_API_KEY;
+  const brevoFrom = process.env.BREVO_SENDER_EMAIL;
+  if (brevoKey && brevoFrom) {
+    try {
+      const res = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: { "api-key": brevoKey, "Content-Type": "application/json", Accept: "application/json" },
+        body: JSON.stringify({
+          sender: { name: process.env.BREVO_SENDER_NAME || "Pneuma Store", email: brevoFrom },
+          to: [{ email: to }],
+          subject,
+          htmlContent: html,
+          textContent: text,
+        }),
+      });
+      if (!res.ok) console.error("[email] Brevo refused:", res.status, await res.text().catch(() => ""));
+      return res.ok;
+    } catch (e) {
+      console.error("[email] Brevo failed:", e);
+      return false;
+    }
+  }
+  return false;
 }
 
 export async function sendOrderEmail(order: OrderLike, kind: EmailKind, storeName: string, bank?: Record<string, unknown>) {
