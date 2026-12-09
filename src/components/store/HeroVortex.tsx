@@ -17,7 +17,7 @@ import AlphaVideo from "./AlphaVideo";
  */
 
 const K = 1.4; // must match AlphaVideo's REFLECT
-const JOURNEY_SECONDS = 6; // one product's full journey across the screen
+const JOURNEY_SECONDS = 8; // one product's full journey across the screen
 const MAX_AT_ONCE = 3; // products on screen together: a new one enters every JOURNEY_SECONDS / 3 = 2 s, so there is never an empty wait
 const HOVER_SLOW = 0.2; // while the pointer is on a product it drifts slowly so the button is easy to press
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
