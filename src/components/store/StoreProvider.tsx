@@ -118,6 +118,20 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     return () => stop?.();
   }, []);
 
+  // Clean out leftovers: items saved in this browser for products that no longer exist in the live catalogue
+  // (for example after the catalogue was replaced). They were invisible in the bag but still counted.
+  // Only done once the real catalogue has loaded, so a slow or offline start never empties someone's bag.
+  useEffect(() => {
+    if (!hydrated || !live || live.length === 0) return;
+    const ids = new Set(withImportedCatalogProducts(live).map((p) => p.id));
+    queueMicrotask(() => {
+      setLines((current) => {
+        const next = current.filter((l) => ids.has(l.productId));
+        return next.length === current.length ? current : next;
+      });
+    });
+  }, [live, hydrated]);
+
   const addToCart = useCallback((productId: string, variant: string, qty = 1) => {
     setLines((current) => {
       const i = current.findIndex((l) => l.productId === productId && l.variant === variant);
@@ -142,6 +156,9 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<StoreContext>(() => {
     const products = live === null ? [] : live.length > 0 ? withImportedCatalogProducts(live) : DEMO_PRODUCTS;
+    // Once the real catalogue is known, only count items that still exist in it, so the header number always matches the bag.
+    const known = live && live.length > 0 ? new Set(products.map((p) => p.id)) : null;
+    const shown = known ? lines.filter((l) => known.has(l.productId)) : lines;
     return {
       products,
       categories: published.categories,
@@ -150,8 +167,8 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
       reviews: published.reviews,
       loading: live === null,
       isDemo: live !== null && live.length === 0,
-      lines,
-      count: lines.reduce((n, l) => n + l.qty, 0),
+      lines: shown,
+      count: shown.reduce((n, l) => n + l.qty, 0),
       clearCart,
       addToCart,
       setQty,
