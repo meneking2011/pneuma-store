@@ -42,8 +42,8 @@ export default function SiteHeader() {
           </button>
           <CurrencyPicker />
           <ProfileMenu />
-          <button type="button" className="bag" onClick={openDrawer} aria-label={`Open bag, ${count} items`}>
-            Bag <span className="bag-count">{count}</span>
+          <button type="button" className="bag" onClick={openDrawer} aria-label={count > 0 ? `Open bag, ${count} item${count === 1 ? "" : "s"}` : "Open bag, empty"}>
+            Bag {count > 0 ? <span className="bag-count">{count}</span> : null}
           </button>
         </div>
       </header>
