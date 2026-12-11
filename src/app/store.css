@@ -114,6 +114,7 @@ body::before {
   transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.4s; z-index: calc(10 - var(--abs)); }
 .sc-card[data-active="true"] { border-color: rgba(34, 211, 238, 0.7); box-shadow: 0 0 50px rgba(34, 211, 238, 0.22); }
 .sc-card[data-hidden="true"] { opacity: 0; pointer-events: none; }
+.sc-media { position: relative; display: block; flex: 1; min-height: 0; width: 100%; }
 .sc-art { flex: 1; min-height: 0; width: 100%; object-fit: contain; filter: drop-shadow(0 14px 20px rgba(0, 0, 0, 0.45)); }
 .sc-text { display: flex; flex-direction: column; gap: 3px; }
 .sc-text small { color: var(--muted); font-size: 11px; }

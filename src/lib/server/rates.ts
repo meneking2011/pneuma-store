@@ -7,7 +7,7 @@ export async function perUsd(code: string): Promise<number> {
   if (c === "USD") return 1;
   if (!cache || Date.now() - cache.at > 6 * 3_600_000) {
     try {
-      const r = await fetch("https://open.er-api.com/v6/latest/USD", { cache: "no-store" });
+      const r = await fetch("https://open.er-api.com/v6/latest/USD", { next: { revalidate: 21_600, tags: ["exchange-rates"] } });
       const j = (await r.json()) as { rates?: Record<string, number> };
       if (j.rates) cache = { at: Date.now(), rates: j.rates };
     } catch {

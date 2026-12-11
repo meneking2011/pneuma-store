@@ -8,9 +8,6 @@ import { markOrderPaid, secret } from "@/lib/server/payments";
  * In the Paystack Dashboard → Settings → API Keys & Webhooks, set the webhook URL to
  * https://YOUR-SITE/api/webhooks/paystack . Paystack signs with your secret key, so no extra secret is needed.
  */
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 export async function POST(req: Request) {
   const raw = await req.text();
   const key = await secret("paystack");

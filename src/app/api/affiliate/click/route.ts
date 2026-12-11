@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { hasFirestore, incrementFields } from "@/lib/server/firestore";
 import { lookupCode, normCode } from "@/lib/server/affiliate";
 
-export const dynamic = "force-dynamic";
-
 /** Counts one visit that arrived through an affiliate link (the browser sends at most one per code per day). */
 export async function POST(req: Request) {
   if (!hasFirestore()) return NextResponse.json({ ok: false });

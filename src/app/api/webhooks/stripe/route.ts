@@ -9,9 +9,6 @@ import { markOrderPaid, secret } from "@/lib/server/payments";
  * for the event  checkout.session.completed  (and checkout.session.async_payment_succeeded),
  * then copy its "Signing secret" (whsec_…) into the Control Center → Payments (or STRIPE_WEBHOOK_SECRET in Vercel).
  */
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 export async function POST(req: Request) {
   const raw = await req.text();
   const whsec = await secret("stripe_webhook");

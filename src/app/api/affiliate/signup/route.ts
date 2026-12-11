@@ -5,9 +5,6 @@ import { verifyIdToken } from "@/lib/server/google";
 import { firstError, nameError, normalizePhone, phoneError } from "@/lib/validate";
 import { getAffiliateConfig } from "@/lib/server/affiliate";
 
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 const text = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 /** A signed-in shopper becomes an affiliate and gets a code like AMARA10. */

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Price from "./Price";
+import StoreImage from "./StoreImage";
 import { useRef, type PointerEvent } from "react";
 import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
@@ -39,8 +40,7 @@ export default function ProductCard({ product }: { product: Product }) {
       <BookmarkButton productId={product.id} className="tc-bm" />
       <div className="tc-art">
         {product.imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={product.imageUrl} alt="" loading="lazy" decoding="async" />
+          <StoreImage src={product.imageUrl} alt="" sizes="(max-width: 640px) 46vw, (max-width: 960px) 30vw, 280px" />
         ) : (
           <ProductArt accent={product.accent} />
         )}

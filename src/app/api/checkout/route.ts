@@ -19,9 +19,6 @@ import { createPendingReferral, getAffiliateConfig, lookupCode, normCode } from 
  *  - bank           -> order is saved as pending; the customer sees your bank details
  * Needs FIREBASE_SERVICE_ACCOUNT (and the provider's secret key). Returns { url, number }.
  */
-export const runtime = "nodejs";
-export const dynamic = "force-dynamic";
-
 type InItem = { productId?: unknown; variant?: unknown; qty?: unknown };
 type Line = { productId: string; title: string; imageUrl?: string; qty: number; price: number; variant: string };
 

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { dive, smoothstep } from "./diveState";
-import { subscribeToSiteHome, type SiteHome } from "../../lib/firebase/siteContent";
+import { getSiteHome, type SiteHome } from "../../lib/firebase/siteContent";
 import { DEMO_REVIEWS, type Review } from "../../lib/catalog/live";
 import { useStore } from "../store/StoreProvider";
 import "./dive.css";
@@ -108,7 +108,7 @@ export default function DiveStage() {
   const { reviews: liveReviews } = useStore();
   const reviews = liveReviews.length > 0 ? liveReviews : DEMO_REVIEWS;
 
-  // Capability checks and live Firestore content.
+  // Capability checks and one-time Firestore content read.
   useEffect(() => {
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     let hasWebgl = false;
@@ -122,10 +122,7 @@ export default function DiveStage() {
       setReduced(reducedMotion);
       setWebgl(hasWebgl);
     });
-    const stopHome = subscribeToSiteHome(setHome);
-    return () => {
-      stopHome?.();
-    };
+    void getSiteHome(setHome).then(setHome).catch(() => undefined);
   }, []);
 
   // Lazy-load the 3D scene when near, and only render frames while visible.

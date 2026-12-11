@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { hasFirestore } from "@/lib/server/firestore";
 import { getAffiliateConfig, lookupCode, normCode } from "@/lib/server/affiliate";
 
-export const dynamic = "force-dynamic";
-
 /** Is this referral code real? Returns the buyer discount and the affiliate's first name only. */
 export async function GET(req: Request) {
   const code = normCode(new URL(req.url).searchParams.get("code"));

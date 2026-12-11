@@ -8,10 +8,11 @@ import { formatCountdown, remainingMs, type Promo } from "../../lib/catalog/live
 /** Slim top banner: rotates through active promos and shows a live countdown (which can loop). */
 export default function PromoBar({ audience = "all" }: { audience?: "all" | "affiliates" }) {
   const { promos } = useStore();
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
+    queueMicrotask(() => setNow(Date.now()));
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);

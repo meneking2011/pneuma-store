@@ -14,8 +14,9 @@ import type { Product } from "../../lib/catalog/types";
 export default function Price({ product, tag = false }: { product: Pick<Product, "price" | "discountPercent">; tag?: boolean }) {
   const { promos } = useStore();
   const { format } = useCurrency();
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    queueMicrotask(() => setNow(Date.now()));
     const t = setInterval(() => setNow(Date.now()), 30_000);
     return () => clearInterval(t);
   }, []);
