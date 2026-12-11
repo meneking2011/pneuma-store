@@ -34,7 +34,7 @@ void main(){
 }`;
 
 type Props = {
-  /** Path without extension, e.g. "/media/products/neck-pillow" (loads .mp4 and .webm). */
+  /** Path without extension, e.g. "/media/products/neck-pillow" (prefers .webm, with .mp4 fallback). */
   src: string;
   /** A full video URL (an uploaded clip). Wins over `src`. */
   url?: string;
@@ -112,7 +112,7 @@ export default function AlphaVideo({ src, url, mode = "matte", poster, aspect = 
     if (url) {
       video.src = url;
     } else {
-      for (const [ext, type] of [["mp4", "video/mp4"], ["webm", "video/webm"]] as const) {
+      for (const [ext, type] of [["webm", "video/webm"], ["mp4", "video/mp4"]] as const) {
         const s = document.createElement("source");
         s.src = `${src}.${ext}`;
         s.type = type;

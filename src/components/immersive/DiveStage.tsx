@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { Component, type ReactNode, useEffect, useRef, useState } from "react";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { dive, smoothstep } from "./diveState";
@@ -72,6 +72,18 @@ function Fallback({ poster }: { poster?: string }) {
   );
 }
 
+class SceneBoundary extends Component<{ fallback: ReactNode; children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
+
 function ReviewCards({ reviews }: { reviews: Review[] }) {
   return (
     <div className="dive-reviews">
@@ -114,7 +126,9 @@ export default function DiveStage() {
     let hasWebgl = false;
     try {
       const probe = document.createElement("canvas");
-      hasWebgl = Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+      const context = probe.getContext("webgl2") || probe.getContext("webgl");
+      hasWebgl = Boolean(context);
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
       hasWebgl = false;
     }
@@ -201,7 +215,11 @@ export default function DiveStage() {
         <div ref={midRef} className="dive-layer dive-mid" aria-hidden="true" />
 
         <div className="dive-stage">
-          {showScene ? <ExplodedScene active={active} /> : <Fallback poster={home?.heroPosterUrl} />}
+          {showScene ? (
+            <SceneBoundary fallback={<Fallback poster={home?.heroPosterUrl} />}>
+              <ExplodedScene active={active} />
+            </SceneBoundary>
+          ) : <Fallback poster={home?.heroPosterUrl} />}
         </div>
 
         <div ref={nearRef} className="dive-layer dive-near" aria-hidden="true">

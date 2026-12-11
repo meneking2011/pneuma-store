@@ -15,7 +15,7 @@ const mask = (n?: string) => (n ? `•••• ${n.slice(-4)}` : "");
 
 export default function AffiliateDashboard() {
   const c = useCustomer();
-  const { aff, referrals, payout, loading } = useMyAffiliate();
+  const { aff, referrals, payout, loading } = useMyAffiliate({ includeDetails: true });
   const [rank, setRank] = useState<{ rank: number; rate: number; sales: number } | null>(null);
   const [copied, setCopied] = useState("");
   const [editing, setEditing] = useState(false);

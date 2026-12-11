@@ -3,7 +3,7 @@ import type { Product } from "./types";
 /**
  * Demo catalogue shown only while Firestore has no published products.
  * Replace it from Admin; every field here maps 1:1 to a Firestore product document.
- * `video` is a path without extension: the site loads `<video>.mp4` and `<video>.webm`.
+ * `video` is a path without extension: the site prefers `<video>.webm` and falls back to `<video>.mp4`.
  */
 export const DEMO_PRODUCTS: Product[] = [
   {

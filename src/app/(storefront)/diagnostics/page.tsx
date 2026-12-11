@@ -6,7 +6,7 @@ import { db } from "@/lib/firebase/client";
 
 type Check = { url: string; status: string };
 
-const exts = (base: string) => [`${base}.mp4`, `${base}.webm`];
+const exts = (base: string) => [`${base}.webm`, `${base}.mp4`];
 
 /** Public self-check page: shows where products come from and whether each image/video file really loads. No secrets. */
 export default function Diagnostics() {
@@ -26,7 +26,7 @@ export default function Diagnostics() {
 
   useEffect(() => {
     if (loading) return;
-    const urls = new Set<string>(["/media/vortex.mp4", "/media/vortex-poster.jpg", "/brand/badge.png"]);
+    const urls = new Set<string>(["/media/vortex.webm", "/media/vortex.mp4", "/media/vortex-poster.jpg", "/brand/badge.png"]);
     products.forEach((p) => {
       if (p.imageUrl) urls.add(p.imageUrl);
       if (p.video) exts(p.video).forEach((u) => urls.add(u));

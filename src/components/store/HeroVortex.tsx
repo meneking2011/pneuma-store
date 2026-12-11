@@ -199,8 +199,8 @@ export default function HeroVortex() {
         poster="/media/vortex-poster.jpg"
         aria-hidden="true"
       >
-        <source src="/media/vortex.mp4" type="video/mp4" />
         <source src="/media/vortex.webm" type="video/webm" />
+        <source src="/media/vortex.mp4" type="video/mp4" />
       </video>
       <div className="hero-v-shade" aria-hidden="true" />
 
