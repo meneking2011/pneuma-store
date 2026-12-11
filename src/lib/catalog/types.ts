@@ -18,7 +18,7 @@ export type Product = {
   stock: number;
   /** Cut-out image with a transparent background (card artwork and fallback). */
   imageUrl?: string;
-  /** Bundled clip path without extension, e.g. "/media/products/neck-pillow" (loads .mp4 then .webm). */
+  /** Bundled clip path without extension, e.g. "/media/products/neck-pillow" (prefers .webm, with .mp4 fallback). */
   video?: string;
   /** Uploaded clip, a full URL with extension. Wins over `video`. */
   videoUrl?: string;

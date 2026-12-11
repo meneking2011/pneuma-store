@@ -14,7 +14,9 @@ export function useCapabilities(): Capabilities {
     let webgl = false;
     try {
       const probe = document.createElement("canvas");
-      webgl = Boolean(probe.getContext("webgl2") || probe.getContext("webgl"));
+      const context = probe.getContext("webgl2") || probe.getContext("webgl");
+      webgl = Boolean(context);
+      context?.getExtension("WEBGL_lose_context")?.loseContext();
     } catch {
       webgl = false;
     }

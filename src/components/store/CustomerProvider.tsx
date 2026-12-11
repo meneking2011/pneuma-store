@@ -82,6 +82,7 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
   const [localMarks, setLocalMarks] = useState<string[]>([]);
   const [cloudMarks, setCloudMarks] = useState<string[]>([]);
   const [nameOverride, setNameOverride] = useState("");
+  const userId = user?.uid ?? null;
 
   useEffect(() => {
     let guestSession = false;
@@ -130,23 +131,23 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
 
   // Bookmarks of a signed-in shopper live in Firestore; everyone else keeps them in this browser.
   useEffect(() => {
-    if (!user || !db) {
+    if (!userId || !db) {
       queueMicrotask(() => setCloudMarks([]));
       return;
     }
     return onSnapshot(
-      collection(db, "users", user.uid, "bookmarks"),
+      collection(db, "users", userId, "bookmarks"),
       (snap) => setCloudMarks(snap.docs.map((d) => d.id)),
       () => setCloudMarks([]),
     );
-  }, [user]);
+  }, [userId]);
 
-  const bookmarks = useMemo(() => new Set(user && db ? cloudMarks : localMarks), [user, cloudMarks, localMarks]);
+  const bookmarks = useMemo(() => new Set(userId && db ? cloudMarks : localMarks), [userId, cloudMarks, localMarks]);
 
   const toggleBookmark = useCallback(
     (productId: string) => {
-      if (user && db) {
-        const ref = doc(db, "users", user.uid, "bookmarks", productId);
+      if (userId && db) {
+        const ref = doc(db, "users", userId, "bookmarks", productId);
         if (cloudMarks.includes(productId)) void deleteDoc(ref).catch(() => undefined);
         else void setDoc(ref, { at: serverTimestamp() }).catch(() => undefined);
         return;
@@ -161,7 +162,7 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
         return nextMarks;
       });
     },
-    [user, cloudMarks],
+    [userId, cloudMarks],
   );
 
   const finish = useCallback(() => {
