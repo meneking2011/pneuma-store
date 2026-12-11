@@ -6,8 +6,6 @@ import { NextResponse } from "next/server";
  * It writes through the Firestore REST API with the public web key; the security rules allow `create` only,
  * with a strict shape (see firestore.rules, `analytics_batches`). No secrets are needed.
  */
-export const runtime = "nodejs";
-
 const PROJECT = process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID;
 const KEY = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 

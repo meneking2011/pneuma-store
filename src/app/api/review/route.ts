@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { createDocument, getDocument, hasFirestore } from "@/lib/server/firestore";
 import { nameError } from "@/lib/validate";
 
-export const dynamic = "force-dynamic";
-
 const norm = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase() : "");
 
 /** A customer who has PAID leaves a review. It waits in the Control Center (Reviews) until the owner approves it. */

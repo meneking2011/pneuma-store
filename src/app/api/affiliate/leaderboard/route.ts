@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { hasFirestore } from "@/lib/server/firestore";
 import { getAffiliateConfig, leaderboard, normCode } from "@/lib/server/affiliate";
 
-export const dynamic = "force-dynamic";
-
 const shortName = (n: string) => {
   const p = n.trim().split(/\s+/);
   return p.length > 1 ? `${p[0]} ${p[p.length - 1][0]}.` : p[0] || "Affiliate";
@@ -25,12 +23,15 @@ export async function GET(req: Request) {
   ].sort((a, b) => b.sales - a.sales || b.earned - a.earned);
   const myIndex = code ? merged.findIndex((r) => r.code === code) : -1;
   const realMe = mine ? { sales: mine.sales, rate: rate(mine.rank) } : null;
-  return NextResponse.json({
-    top: merged.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, sales: r.sales, earned: r.earned, rate: r.rate })),
-    tiers: cfg.tiers,
-    baseRate: cfg.baseRate,
-    milestone: { sales: cfg.milestoneSales, rate: cfg.milestoneRate },
-    periodDays: cfg.periodDays,
-    me: realMe && myIndex >= 0 ? { rank: myIndex + 1, ...realMe } : null,
-  });
+  return NextResponse.json(
+    {
+      top: merged.slice(0, 10).map((r, i) => ({ rank: i + 1, name: r.name, sales: r.sales, earned: r.earned, rate: r.rate })),
+      tiers: cfg.tiers,
+      baseRate: cfg.baseRate,
+      milestone: { sales: cfg.milestoneSales, rate: cfg.milestoneRate },
+      periodDays: cfg.periodDays,
+      me: realMe && myIndex >= 0 ? { rank: myIndex + 1, ...realMe } : null,
+    },
+    { headers: { "Cache-Control": "public, max-age=0, s-maxage=60, stale-while-revalidate=300" } },
+  );
 }

@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { cleanCode, setRef } from "@/lib/affiliate/ref";
 
 type Info = { valid: boolean; code?: string; discount?: number; name?: string };
 
-export default function RefPage({ params }: { params: Promise<{ code: string }> }) {
-  const code = cleanCode(use(params).code);
+export default function ReferralPageContent({ code: rawCode }: { code: string }) {
+  const code = cleanCode(rawCode);
   const [info, setInfo] = useState<Info | null>(null);
   const [copied, setCopied] = useState("");
 

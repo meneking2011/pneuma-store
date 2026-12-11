@@ -2,11 +2,12 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { Suspense, useState, type FormEvent, type ReactNode } from "react";
 import ControlProvider, { useControl } from "@/lib/control/ControlProvider";
 import { isOwnerEmail } from "@/lib/control/owner";
 import { isFirebaseConfigured } from "@/lib/firebase/client";
 import Brand from "@/components/store/Brand";
+import StoreProvider from "@/components/store/StoreProvider";
 
 const NAV: { href: string; label: string; icon: string }[] = [
   { href: "/control-center", label: "Home", icon: "◧" },
@@ -167,13 +168,19 @@ function Gate({ children }: { children: ReactNode }) {
   if (access === "loading") return <div className="cc-center"><p className="cc-muted">Loading…</p></div>;
   if (access === "signedout") return <SignIn />;
   if (access === "notadmin") return <NotAdmin />;
-  return <Frame>{children}</Frame>;
+  return (
+    <Suspense fallback={<div className="cc-center"><p className="cc-muted">Loading…</p></div>}>
+      <Frame>{children}</Frame>
+    </Suspense>
+  );
 }
 
 export default function ControlShell({ children }: { children: ReactNode }) {
   return (
-    <ControlProvider>
-      <Gate>{children}</Gate>
-    </ControlProvider>
+    <StoreProvider>
+      <ControlProvider>
+        <Gate>{children}</Gate>
+      </ControlProvider>
+    </StoreProvider>
   );
 }

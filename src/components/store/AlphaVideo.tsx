@@ -105,7 +105,7 @@ export default function AlphaVideo({ src, url, mode = "matte", poster, aspect = 
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
-    video.preload = "auto";
+    video.preload = "none";
     video.crossOrigin = "anonymous";
     video.setAttribute("muted", "");
     video.setAttribute("playsinline", "");
@@ -120,7 +120,8 @@ export default function AlphaVideo({ src, url, mode = "matte", poster, aspect = 
       }
     }
 
-    let visible = true;
+    let visible = false;
+    let requested = false;
     let raf = 0;
     let sized = false;
     let alive = true;
@@ -158,13 +159,17 @@ export default function AlphaVideo({ src, url, mode = "matte", poster, aspect = 
     };
     video.addEventListener("loadedmetadata", onMeta, { once: true });
     video.addEventListener("error", () => setFailed(true), { once: true });
-    video.load();
 
     const io = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
-        if (visible) video.play().catch(() => undefined);
-        else video.pause();
+        if (visible) {
+          if (!requested) {
+            requested = true;
+            video.load();
+          }
+          video.play().catch(() => undefined);
+        } else video.pause();
       },
       { rootMargin: "120px" },
     );

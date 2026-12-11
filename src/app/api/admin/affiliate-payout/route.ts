@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { getDocument, hasFirestore, incrementFields, updateDocument } from "@/lib/server/firestore";
 import { isOwner } from "@/lib/server/admin";
 
-export const dynamic = "force-dynamic";
-
 /** Owner-only. Marks the chosen referrals as paid (with payout date and method) and updates each affiliate's total paid. */
 export async function POST(req: Request) {
   if (!hasFirestore()) return NextResponse.json({ error: "Not connected." }, { status: 503 });

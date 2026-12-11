@@ -20,8 +20,9 @@ const modeOf = (p: Promo): Mode => (p.loop ? "loop" : p.countdownTo ? "fixed" : 
 
 export default function MarketingPage() {
   const { draft, edit } = useControl();
-  const [now, setNow] = useState(() => Date.now());
+  const [now, setNow] = useState(0);
   useEffect(() => {
+    queueMicrotask(() => setNow(Date.now()));
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
   }, []);

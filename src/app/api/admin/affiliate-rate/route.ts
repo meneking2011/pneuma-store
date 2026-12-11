@@ -2,8 +2,6 @@ import { NextResponse } from "next/server";
 import { hasFirestore, updateDocument } from "@/lib/server/firestore";
 import { isOwner } from "@/lib/server/admin";
 
-export const dynamic = "force-dynamic";
-
 /** Owner-only. Sets a personal commission % for one affiliate (null = back to the normal rules). */
 export async function POST(req: Request) {
   if (!hasFirestore()) return NextResponse.json({ error: "Not connected." }, { status: 503 });

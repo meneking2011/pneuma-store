@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import Price from "./Price";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { useStore } from "./StoreProvider";
 import ProductArt from "./ProductArt";
 import ProductCard from "./ProductCard";
+import StoreImage from "./StoreImage";
 import { useCurrency } from "../../lib/currency/store";
 import { categoryName, type CollectionKey, type Product } from "../../lib/catalog/types";
 
@@ -57,8 +58,9 @@ function Showcase({ items }: { items: Product[] }) {
             >
               <span className={`tc-badge tc-${p.collection}`}>{categoryName(categories, p.collection)}</span>
               {p.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img className="sc-art" src={p.imageUrl} alt="" />
+                <span className="sc-media">
+                  <StoreImage className="sc-art" src={p.imageUrl} alt="" sizes="(max-width: 760px) 180px, 240px" preload={i === 0} />
+                </span>
               ) : (
                 <ProductArt accent={p.accent} className="sc-art" />
               )}
@@ -127,14 +129,14 @@ export default function ShopView({ forced }: { forced?: CollectionKey }) {
 
       <div className="filters glass">
         <div className="chips" role="group" aria-label="Collection">
-          <button type="button" aria-pressed={collection === "all"} onClick={() => setCollection("all")}>All</button>
+          <button type="button" aria-pressed={collection === "all"} onClick={() => startTransition(() => setCollection("all"))}>All</button>
           {categories.map((c) => (
-            <button type="button" key={c.slug} aria-pressed={collection === c.slug} onClick={() => setCollection(c.slug)}>{c.name}</button>
+            <button type="button" key={c.slug} aria-pressed={collection === c.slug} onClick={() => startTransition(() => setCollection(c.slug))}>{c.name}</button>
           ))}
         </div>
         <label className="sort">
           <span>Sort</span>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)}>
+          <select value={sort} onChange={(e) => startTransition(() => setSort(e.target.value as Sort))}>
             <option value="featured">Featured</option>
             <option value="low">Price: low to high</option>
             <option value="high">Price: high to low</option>

@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { subscribeToPublishedProducts } from "../../lib/firebase/products";
-import { subscribeToLive } from "../../lib/firebase/siteContent";
+import { fetchPublishedProducts } from "../../lib/firebase/products";
+import { fetchLiveContent } from "../../lib/firebase/siteContent";
 import { DEMO_PRODUCTS, IMPORTED_FEATURED_PRODUCTS } from "../../lib/catalog/demo";
 import { toProduct } from "../../lib/catalog/map";
 import { DEFAULT_CATEGORIES, type Category, type Product } from "../../lib/catalog/types";
@@ -88,24 +88,48 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [lines, hydrated]);
 
-  // One live catalogue subscription for the whole app.
+  // Read the full published catalog once, then refresh only after a visitor returns to a stale tab.
   useEffect(() => {
-    const stop = subscribeToPublishedProducts(
-      (items) => setLive(items.map(toProduct)),
-      () => setLive([]),
-    );
-    // If the database never answers (blocked, offline, not created), do not stay on "Loading" forever.
-    const timer = window.setTimeout(() => setLive((cur) => cur ?? []), 6000);
+    let active = true;
+    let inFlight = false;
+    let refreshedAt = 0;
+    const apply = (items: Awaited<ReturnType<typeof fetchPublishedProducts>>) => {
+      if (active) setLive(items.map(toProduct));
+    };
+    const load = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        apply(await fetchPublishedProducts(apply));
+      } catch {
+        if (active) setLive((current) => current ?? []);
+      } finally {
+        refreshedAt = Date.now();
+        inFlight = false;
+      }
+    };
+    const refreshIfStale = () => {
+      if (!document.hidden && Date.now() - refreshedAt >= 300_000) void load();
+    };
+    void load();
+    const timer = window.setTimeout(() => setLive((current) => current ?? []), 6000);
+    window.addEventListener("focus", refreshIfStale);
+    document.addEventListener("visibilitychange", refreshIfStale);
     return () => {
+      active = false;
       window.clearTimeout(timer);
-      stop?.();
+      window.removeEventListener("focus", refreshIfStale);
+      document.removeEventListener("visibilitychange", refreshIfStale);
     };
   }, []);
 
-  // Content published from the Control Center (categories, promos, payments, settings, reviews).
+  // Read published settings once; a background tab refreshes after it has been idle for five minutes.
   useEffect(() => {
-    const stop = subscribeToLive((doc) => {
-      if (!doc) return;
+    let active = true;
+    let inFlight = false;
+    let refreshedAt = 0;
+    const apply = (doc: Awaited<ReturnType<typeof fetchLiveContent>>) => {
+      if (!active || !doc) return;
       if (doc.settings) applySettings({ ...DEFAULT_SETTINGS, ...doc.settings });
       setPublished({
         categories: doc.categories && doc.categories.length > 0 ? doc.categories : DEFAULT_CATEGORIES,
@@ -114,8 +138,30 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
         reviews: doc.reviews ?? [],
       });
       bump((n) => n + 1);
-    });
-    return () => stop?.();
+    };
+    const load = async () => {
+      if (inFlight) return;
+      inFlight = true;
+      try {
+        apply(await fetchLiveContent(apply));
+      } catch {
+        // Keep the last known settings available when the network is offline.
+      } finally {
+        refreshedAt = Date.now();
+        inFlight = false;
+      }
+    };
+    const refreshIfStale = () => {
+      if (!document.hidden && Date.now() - refreshedAt >= 300_000) void load();
+    };
+    void load();
+    window.addEventListener("focus", refreshIfStale);
+    document.addEventListener("visibilitychange", refreshIfStale);
+    return () => {
+      active = false;
+      window.removeEventListener("focus", refreshIfStale);
+      document.removeEventListener("visibilitychange", refreshIfStale);
+    };
   }, []);
 
   // Clean out leftovers: items saved in this browser for products that no longer exist in the live catalogue

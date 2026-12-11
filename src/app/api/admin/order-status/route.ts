@@ -5,8 +5,6 @@ import { markOrderPaid, storeNameAndBank } from "@/lib/server/payments";
 import { sendOrderEmail } from "@/lib/server/email";
 import { cancelReferral } from "@/lib/server/affiliate";
 
-export const dynamic = "force-dynamic";
-
 const OWNER = (process.env.NEXT_PUBLIC_ADMIN_EMAIL || "pneumoratech@gmail.com").trim().toLowerCase();
 const STATUSES = ["pending", "paid", "fulfilled", "cancelled"];
 

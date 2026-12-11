@@ -1,8 +1,6 @@
 import { NextResponse } from "next/server";
 import { getDocument, hasFirestore } from "@/lib/server/firestore";
 
-export const dynamic = "force-dynamic";
-
 const norm = (v: unknown) => (typeof v === "string" ? v.trim().toLowerCase().replace(/\s+/g, " ") : "");
 
 /**

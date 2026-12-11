@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { markReferralsPaid, setAffiliateRate, useAffiliateAdmin } from "@/lib/control/data";
 
 const money = (n: number) => `$${(Math.round(n * 100) / 100).toFixed(2)}`;
@@ -16,7 +16,10 @@ export default function AffiliatesPage() {
   const { affiliates, referrals, payouts, loading } = useAffiliateAdmin();
   const [week, setWeek] = useState<"all" | "this" | "last">("all");
   const [method, setMethod] = useState(METHODS[0]);
-  const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState("");
+  useEffect(() => {
+    queueMicrotask(() => setDate(new Date().toISOString().slice(0, 10)));
+  }, []);
   const [busy, setBusy] = useState("");
   const [msg, setMsg] = useState("");
   const [open, setOpen] = useState("");
