@@ -2,7 +2,7 @@
 
 > **This is the single source of truth.** Any person or AI agent (Claude, Grok, ChatGPT, v0, a human developer) must read this whole file before touching the project, and must update the "Status" and "Change log" sections when they finish. If the code and this file disagree, verify the code, then fix this file.
 
-Last updated: 2026-12-07 (update 8) by v0.
+Last updated: 2026-12-12 (update 11) by v0.
 
 ---
 
@@ -11,7 +11,7 @@ Last updated: 2026-12-07 (update 8) by v0.
 - **What it is:** Pneuma, a premium, cinematic, 3D-feeling **global dropshipping store**. Two product ranges: **Sleep, Back & Neck Recovery** and **Solar & Power**. One catalogue, sold worldwide. No country-specific anything.
 - **Owner:** a non-developer founder (timezone Africa/Lagos). Wants an award-level immersive website, built with **free tools only**, and wants plain-language explanations.
 - **Repo:** https://github.com/meneking2011/pneuma-store (branch `main` is the live branch).
-- **Hosting:** Vercel builds `main` automatically. Live demo (first build succeeded): https://pneuma-store-delta.vercel.app . The project is moving to a different Vercel account (section 11). `firebase.json` also has a Firebase Hosting block (`source: "."`); the founder's other account already serves a `.web.app` site that way.
+- **Hosting:** Vercel project `pneuma-store` in team `meneking24-5194s-projects` is connected to `meneking2011/pneuma-store` and deploys `main`. Its current production alias is https://pneuma-store-delta.vercel.app. `https://pneuma-store.vercel.app` is not attached to this project or listed as an alias in the current team; its mapping in the prior Vercel account is unverified. `firebase.json` also has a Firebase Hosting block (`source: "."`); the founder's other account already serves a `.web.app` site that way.
 - **State of the code:** the storefront built and deployed on Vercel (first build). The **Control Center** (admin) was added afterwards and has **not been built or run yet** (only syntax-parsed). First job: push, read the Vercel build log, fix errors (section 9).
 - **Not built yet:** payment server, order creation at checkout, product import (CSV/supplier), a polished sign-in page, Firebase project hookup in this repo's env vars.
 - **Golden rules:** no API keys in code or GitHub; never collect raw card numbers on our site; every 3D/motion feature needs a fallback; mobile and desktop layouts differ but feel like the same product.
@@ -129,11 +129,11 @@ The founder supplied 5 mp4 files: **#1 = the vortex**, **#2–5 = rotating produ
 
 | Area | State |
 |---|---|
-| Storefront, checkout, affiliates, and Control Center | Update 9 preserves editable Firestore product details, restores published products missing from a clean Control Center draft, and cycles every visible product through the vortex once per loop with readable labels. `pnpm run typecheck`, targeted ESLint, and browser checks for product details and add-to-cart pass; live Firebase publishing remains unverified. |
+| Storefront, checkout, affiliates, and Control Center | Update 11 adds an edge-cached public catalog route, on-device unread counters for orders and affiliate events, an affiliate starter kit, and refreshed account/order/checkout and Control Center data handling. `pnpm run typecheck`, targeted ESLint, and mobile route/API checks passed locally. Vercel builds from `main`; live payment and Firebase publishing flows remain unverified. |
 | Cloudinary uploads | Unsigned upload code is configured to use the provided cloud name and preset; live upload not exercised. |
 | Firebase | Environment variables are available. Project rules, auth setup, and live data operations have not been verified in this session. |
 | Payments | Server routes are included. Live provider payments remain untested. PayPal is not built. |
-| GitHub | Update 5 and 6 committed and pushed to `main` on 2026-12-05 (commit `81788e4`). |
+| GitHub | `main` is the production source branch; Vercel deploys from `main`. |
 
 
 ## 8b. Control Center (admin) — how it works
@@ -209,7 +209,7 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 ## 11. Hosting and handoff
 
 - **Source of truth is the GitHub repo.** Vercel is just a build/host target and can be swapped without losing anything but environment variables and domains.
-- The first Vercel account used up its one-time credit. The project is being moved to the founder's other Vercel account (renewable credits). Steps are in `PROMPTS.md` (prompt A).
+- The repository was moved to Vercel project `pneuma-store` in `meneking24-5194s-projects`. The current team's production deployment is Git-linked to `meneking2011/pneuma-store` on `main` and uses `pneuma-store-delta.vercel.app`. The earlier chat requested a move from another Vercel account; `pneuma-store.vercel.app` is not in the current project's domain or alias list, so its current mapping remains unverified until the prior account is accessible.
 - Note: Vercel's free **Hobby** plan is intended for personal, non-commercial use. A store taking real payments will need a paid plan eventually; check Vercel's current terms.
 - The Firebase plan in the original brief mentioned Firebase Hosting, and `firebase.json` has `"hosting": {"source": "."}` (Firebase's framework-aware Next.js hosting, which usually needs the Blaze plan). The founder's other account already serves a `.web.app` site that way. Decision pending; staying on Vercel is simplest, with Firebase for data, auth and storage. Do not run both hosts at once.
 - GitHub branches: `main` and `v0/pneuma-store-development-29fd9c7d` (two small v0 commits: a `pnpm-lock.yaml`, `public/images/recovery-gun.svg` and a hero tweak, all superseded). Ignore or delete the v0 branch.
@@ -232,6 +232,7 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 
 ## 14. Change log
 
+- 2026-12-12 (v0, update 11): added an edge-cached public catalog route, on-device unread counters for orders and affiliate events, an affiliate starter kit, and the matching storefront/Control Center updates. Kept the earlier callback-free `fetchPublishedProducts()` fix. TypeScript, targeted ESLint, and local route/API checks passed; Vercel deploys from `main`.
 - 2026-12-07 (v0, update 9): storefront now keeps published product names, prices, and other editable fields instead of overwriting them with bundled catalog values; a clean Control Center draft is reconciled with published products missing from it; vortex cycles through all visible products once per loop and keeps names, prices, and add-to-cart labels visible for longer.
 - 2026-12-07 (v0, update 8): added six recovery products with locally bundled transparent cutouts and private supplier links; bundled product catalogues join live products as fallbacks; vortex video plays at 0.9× and each product journey lengthened from 20 to 23 seconds. Prices remain USD base prices, shoppers see location-based conversion, and shipping stays separate.
 - 2026-11-30 (Claude, session 4): currency auto-detect + header dropdown; owner-set free-delivery rules; Order ID + Tracking ID, `/track`, Resend emails with logo; owner-only order-status route; demo values removed from Control Center; deeper/glassier/larger hero Add to cart; lazy-loaded dive; `V0-FIREBASE-PROMPT.md`. Unbuilt, untested.

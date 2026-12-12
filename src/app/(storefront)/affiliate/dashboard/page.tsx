@@ -7,6 +7,7 @@ import { useCustomer } from "@/components/store/CustomerProvider";
 import { db } from "@/lib/firebase/client";
 import { formatBase } from "@/lib/currency/store";
 import { accountNumberError, bankNameError, firstError, nameError, routingError, swiftIbanError } from "@/lib/validate";
+import MarkSeen from "@/components/store/MarkSeen";
 import PromoBar from "@/components/store/PromoBar";
 import { useMyAffiliate } from "@/lib/affiliate/useMyAffiliate";
 
@@ -103,6 +104,7 @@ export default function AffiliateDashboard() {
 
   return (
     <main className="inner">
+      <MarkSeen kind="affiliate" />
       <div className="aff-card glass">
         <PromoBar audience="affiliates" />
         <p className="aff-kicker">Affiliate dashboard</p>
@@ -111,6 +113,7 @@ export default function AffiliateDashboard() {
         <div className="aff-actions">
           <button className="btn-glass" onClick={() => copy("code", aff.code)}>{copied === "code" ? "Copied ✓" : "Copy code"}</button>
           <button className="btn-glass" onClick={() => copy("link", link)}>{copied === "link" ? "Copied ✓" : "Copy link"}</button>
+          <Link className="btn-glass" href="/affiliate/kit">Starter kit</Link>
           <Link className="btn-glass" href="/affiliate/leaderboard">Leaderboard</Link>
         </div>
         <p className="aff-muted">Your link: {link}</p>

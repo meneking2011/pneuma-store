@@ -6,6 +6,7 @@ import { useCustomer } from "@/components/store/CustomerProvider";
 import ReviewPrompt from "@/components/store/ReviewPrompt";
 import OrderTracking from "@/components/store/OrderTracking";
 import { useMyOrders } from "@/lib/customer/orders";
+import MarkSeen from "@/components/store/MarkSeen";
 import { useCurrency } from "@/lib/currency/store";
 
 export default function MyOrdersPage() {
@@ -32,6 +33,7 @@ export default function MyOrdersPage() {
 
   return (
     <>
+      <MarkSeen kind="orders" />
       <div className="chips" role="group" aria-label="Orders">
         <button type="button" aria-pressed={tab === "open"} onClick={() => setTab("open")}>Pending ({open.length})</button>
         <button type="button" aria-pressed={tab === "past"} onClick={() => setTab("past")}>Past orders ({past.length})</button>

@@ -7,10 +7,13 @@ import Brand from "./Brand";
 import CurrencyPicker from "./CurrencyPicker";
 import ProfileMenu from "./ProfileMenu";
 import { useCustomer } from "./CustomerProvider";
+import CountBadge from "./CountBadge";
+import { useUnread } from "../../lib/customer/useUnread";
 
 export default function SiteHeader() {
   const { count, openDrawer, categories } = useStore();
   const customer = useCustomer();
+  const unread = useUnread();
   const [menu, setMenu] = useState(false);
   useEffect(() => {
     if (!menu) return;
@@ -33,6 +36,7 @@ export default function SiteHeader() {
         <div className="nav-actions">
           <button type="button" className="nav-menu-btn" aria-label="Menu" aria-expanded={menu} aria-controls="mobile-menu" onClick={() => setMenu((v) => !v)}>
             {menu ? "Close" : "Menu"}
+            {!menu ? <CountBadge n={unread.total} className="corner" /> : null}
           </button>
           <CurrencyPicker />
           <ProfileMenu />
@@ -55,8 +59,9 @@ export default function SiteHeader() {
             <>
               <div className="mm-who"><b>{customer.name || "Your account"}</b>{customer.user.email ? <small>{customer.user.email}</small> : null}</div>
               <Link href="/account" onClick={() => setMenu(false)}>My account</Link>
-              <Link href="/account/orders" onClick={() => setMenu(false)}>Orders &amp; tracking</Link>
+              <Link href="/account/orders" onClick={() => setMenu(false)}>Orders &amp; tracking<CountBadge n={unread.ordersUnread} /></Link>
               <Link href="/account/bookmarks" onClick={() => setMenu(false)}>Bookmarks</Link>
+              {unread.isAffiliate ? <Link href="/affiliate/dashboard" onClick={() => setMenu(false)}>Dashboard<CountBadge n={unread.affiliateUnread} /></Link> : null}
               <Link href="/affiliate" onClick={() => setMenu(false)}>Earn as an affiliate</Link>
               <button type="button" className="mm-out" onClick={() => { setMenu(false); void customer.logOut(); }}>Sign out</button>
             </>

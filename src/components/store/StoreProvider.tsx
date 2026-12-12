@@ -239,7 +239,15 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     setLines((current) => current.filter((l) => !(l.productId === productId && l.variant === variant)));
   }, []);
 
-  const clearCart = useCallback(() => setLines([]), []);
+  const clearCart = useCallback(() => {
+    // Also wipe the saved copy, so a cart that has not finished loading from the device cannot come back after payment.
+    try {
+      localStorage.removeItem("pneuma.cart");
+    } catch {
+      /* ignore */
+    }
+    setLines([]);
+  }, []);
 
   const value = useMemo<StoreContext>(() => {
     const products = live === null ? [] : withImportedCatalogProducts(live, new Set(removed));

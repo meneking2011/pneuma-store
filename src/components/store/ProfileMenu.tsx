@@ -3,10 +3,13 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useCustomer } from "./CustomerProvider";
+import CountBadge from "./CountBadge";
+import { useUnread } from "../../lib/customer/useUnread";
 
 /** Profile icon in the header. Opens a small dropdown with account links (or sign-in options for visitors). */
 export default function ProfileMenu() {
   const customer = useCustomer();
+  const unread = useUnread();
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   const user = customer.user;
@@ -41,6 +44,7 @@ export default function ProfileMenu() {
             <path d="M4.5 20c.9-3.6 3.9-5.5 7.5-5.5s6.6 1.9 7.5 5.5" />
           </svg>
         )}
+        {!open ? <CountBadge n={unread.total} className="corner" /> : null}
       </button>
       {open ? (
         <div className="pf-menu glass" role="menu">
@@ -58,8 +62,9 @@ export default function ProfileMenu() {
           {user ? (
             <>
               <Link role="menuitem" href="/account" onClick={() => setOpen(false)}>My account</Link>
-              <Link role="menuitem" href="/account/orders" onClick={() => setOpen(false)}>Orders &amp; tracking</Link>
+              <Link role="menuitem" href="/account/orders" onClick={() => setOpen(false)}>Orders &amp; tracking<CountBadge n={unread.ordersUnread} /></Link>
               <Link role="menuitem" href="/account/bookmarks" onClick={() => setOpen(false)}>Bookmarks</Link>
+              {unread.isAffiliate ? <Link role="menuitem" href="/affiliate/dashboard" onClick={() => setOpen(false)}>Dashboard<CountBadge n={unread.affiliateUnread} /></Link> : null}
               <Link role="menuitem" href="/affiliate" onClick={() => setOpen(false)}>Earn as an affiliate</Link>
               <Link role="menuitem" href="/checkout" onClick={() => setOpen(false)}>Checkout</Link>
               <Link role="menuitem" href="/track" onClick={() => setOpen(false)}>Find an order</Link>

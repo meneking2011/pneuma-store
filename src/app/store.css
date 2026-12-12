@@ -556,3 +556,28 @@ body.has-promo .site-nav { top: 46px; }
   .tc-body { margin-top: auto; padding-top: 8px; }
   .tc-foot .price b { font-size: 14px; }
 }
+
+/* ---------- "New" counters on menu items ---------- */
+.new-count { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 8px; border-radius: 999px; background: var(--cyan); color: #041326; font-size: 10.5px; font-weight: 800; line-height: 1; vertical-align: middle; }
+.pf-btn, .nav-menu-btn { position: relative; }
+.new-count.corner { position: absolute; top: -6px; right: -6px; margin: 0; box-shadow: 0 0 0 2px rgba(5, 10, 24, 0.9); }
+
+/* ---------- Affiliate starter kit ---------- */
+.kit-link { overflow-wrap: anywhere; }
+.kit-block { display: grid; gap: 8px; justify-items: start; padding: 12px 0; border-top: 1px solid var(--line); }
+.kit-block p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: 14px; }
+
+/* ---------- Containment fix: cards stay flat on phones/touch so nothing floats outside its glass ---------- */
+.inner-sub { position: relative; z-index: 1; }
+.tc-art { overflow: hidden; border-radius: 14px; }
+.tc-art > img, .tc-art > span { max-width: 100%; }
+@media (max-width: 760px), (hover: none) {
+  .grid-products { perspective: none; gap: 12px; }
+  .tc { transform: none !important; transform-style: flat; overflow: hidden; height: 100%; }
+  .tc-badge, .tc-art, .tc-body { transform: none; }
+  .tc-art { flex: 0 0 auto; height: 128px; min-height: 0; }
+  .tc-body { margin-top: auto; padding-top: 8px; }
+  .tc-foot .price b { font-size: 14px; }
+}
+.kit-product img { width: 120px; height: 120px; object-fit: contain; border-radius: 12px; background: rgba(255, 255, 255, 0.05); }
+.kit-actions { display: flex; flex-wrap: wrap; gap: 8px; }
