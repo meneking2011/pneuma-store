@@ -543,3 +543,16 @@ body.has-promo .site-nav { top: 46px; }
   .tc-foot { flex-wrap: nowrap; }
   .tc-foot .price { flex-direction: column; align-items: flex-start; gap: 0; }
 }
+
+/* ---------- Containment fix: cards stay flat on phones/touch so nothing floats outside its glass ---------- */
+.inner-sub { position: relative; z-index: 1; }
+.tc-art { overflow: hidden; border-radius: 14px; }
+.tc-art > img, .tc-art > span { max-width: 100%; }
+@media (max-width: 760px), (hover: none) {
+  .grid-products { perspective: none; gap: 12px; }
+  .tc { transform: none !important; transform-style: flat; overflow: hidden; height: 100%; }
+  .tc-badge, .tc-art, .tc-body { transform: none; }
+  .tc-art { flex: 0 0 auto; height: 128px; min-height: 0; }
+  .tc-body { margin-top: auto; padding-top: 8px; }
+  .tc-foot .price b { font-size: 14px; }
+}

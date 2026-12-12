@@ -64,6 +64,8 @@ export type LiveContent = {
   payments: PaymentsConfig;
   settings: StoreSettings;
   reviews: Review[];
+  /** Ids of bundled starter products the owner deleted, so they are not shown again. */
+  removedProducts?: string[];
   publishedAt?: number;
 };
 

@@ -14,7 +14,7 @@ import { collection, doc, getDoc, getDocs, setDoc, writeBatch, type WriteBatch }
 import { auth, db, isFirebaseConfigured } from "../firebase/controlClient";
 import { useStore } from "../../components/store/StoreProvider";
 import { DEFAULT_SETTINGS } from "../catalog/live";
-import { IMPORTED_PRODUCT_SOURCES, IMPORTED_SOLAR_PRODUCTS } from "../catalog/demo";
+import { IMPORTED_FEATURED_PRODUCTS, IMPORTED_PRODUCT_SOURCES, IMPORTED_SOLAR_PRODUCTS } from "../catalog/demo";
 import { STORE } from "../catalog/settings";
 import { mergeAffiliate } from "../affiliate/config";
 import type { Draft, Privates } from "./types";
@@ -87,7 +87,9 @@ const mergeImportedProducts = (products: Draft["products"]) => {
       hidden: product.hidden,
     };
   });
-  return [...updated, ...IMPORTED_SOLAR_PRODUCTS.filter((product) => !existingIds.has(product.id))];
+  // Deleted products stay deleted: bundled products are no longer put back into the draft.
+  void existingIds;
+  return updated;
 };
 const mergeImportedSources = (sources: Privates["sources"]): Privates["sources"] => ({
   ...IMPORTED_PRODUCT_SOURCES,
@@ -438,6 +440,7 @@ export default function ControlProvider({ children }: { children: ReactNode }) {
           settings: clean(d.settings),
           reviews: clean(d.reviews),
           affiliate: clean(mergeAffiliate(d.affiliate)),
+          removedProducts: IMPORTED_FEATURED_PRODUCTS.map((p) => p.id).filter((id) => !d.products.some((x) => x.id === id)),
           publishedAt,
         }),
       );
