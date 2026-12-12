@@ -10,7 +10,7 @@ const mapProducts = (snapshot: Awaited<ReturnType<typeof getDocs>>) =>
  * Reads the published catalog from the server. The device's saved copy is deliberately NOT shown first any more:
  * it could still contain products the owner has already deleted.
  */
-export async function fetchPublishedProducts(_onCached?: (items: StoreProduct[]) => void): Promise<StoreProduct[]> {
+export async function fetchPublishedProducts(): Promise<StoreProduct[]> {
   if (!db) return [];
   return mapProducts(await getDocs(publishedProductsQuery()));
 }

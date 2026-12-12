@@ -140,7 +140,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
       if (inFlight) return;
       inFlight = true;
       try {
-        apply(await fetchPublishedProducts(apply));
+        apply(await fetchPublishedProducts());
       } catch {
         if (active) setLive((current) => current ?? []);
       } finally {
