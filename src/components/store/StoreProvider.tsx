@@ -3,10 +3,10 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { fetchPublishedProducts } from "../../lib/firebase/products";
 import { fetchLiveContent } from "../../lib/firebase/siteContent";
-import { DEMO_PRODUCTS, IMPORTED_FEATURED_PRODUCTS } from "../../lib/catalog/demo";
+import { IMPORTED_FEATURED_PRODUCTS } from "../../lib/catalog/demo";
 import { toProduct } from "../../lib/catalog/map";
 import { DEFAULT_CATEGORIES, type Category, type Product } from "../../lib/catalog/types";
-import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type Promo, type Review } from "../../lib/catalog/live";
+import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type LiveContent, type PaymentsConfig, type Promo, type Review } from "../../lib/catalog/live";
 import { applySettings } from "../../lib/catalog/settings";
 
 export type CartLine = { productId: string; variant: string; qty: number };
@@ -44,9 +44,14 @@ const isLine = (v: unknown): v is CartLine => {
   return !!l && typeof l.productId === "string" && typeof l.variant === "string" && typeof l.qty === "number" && l.qty > 0;
 };
 
-const withImportedCatalogProducts = (products: Product[]): Product[] => {
+/**
+ * The bundled starter products are added after the published ones, EXCEPT any the owner deleted in Control Center
+ * (their ids are published in `removedProducts`), so deleted products stay deleted.
+ * The old four sample products (neck pillow etc.) are never shown any more.
+ */
+const withImportedCatalogProducts = (products: Product[], removed: Set<string> = new Set()): Product[] => {
   const productIds = new Set(products.map((product) => product.id));
-  return [...products, ...IMPORTED_FEATURED_PRODUCTS.filter((product) => !productIds.has(product.id))];
+  return [...products, ...IMPORTED_FEATURED_PRODUCTS.filter((product) => !productIds.has(product.id) && !removed.has(product.id))];
 };
 
 export default function StoreProvider({ children }: { children: ReactNode }) {
@@ -54,6 +59,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   const [hydrated, setHydrated] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [live, setLive] = useState<Product[] | null>(null);
+  const [removed, setRemoved] = useState<string[]>([]);
   const [published, setPublished] = useState<{ categories: Category[]; promos: Promo[]; payments: PaymentsConfig; reviews: Review[] }>({
     categories: DEFAULT_CATEGORIES,
     promos: [],
@@ -88,6 +94,40 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
     }
   }, [lines, hydrated]);
 
+  // Fast path: one small JSON file from the site's own server (cached at the edge) instead of waiting for the
+  // Firebase connection to open. Products and published content appear as soon as it arrives.
+  // The Firestore reads below stay as the back-up and simply confirm the same data.
+  useEffect(() => {
+    let active = true;
+    const ctrl = new AbortController();
+    const timer = window.setTimeout(() => ctrl.abort(), 10_000);
+    fetch("/api/catalog", { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("catalog"))))
+      .then((j: { products?: Array<Record<string, unknown> & { id: string }>; live?: Partial<LiveContent> | null; removedProducts?: string[] }) => {
+        if (!active || !Array.isArray(j.products)) return;
+        setRemoved(Array.isArray(j.removedProducts) ? j.removedProducts : []);
+        setLive(j.products.map((d) => toProduct(d as never)));
+        const doc = j.live;
+        if (doc) {
+          if (doc.settings) applySettings({ ...DEFAULT_SETTINGS, ...doc.settings });
+          setPublished({
+            categories: doc.categories && doc.categories.length > 0 ? doc.categories : DEFAULT_CATEGORIES,
+            promos: doc.promos ?? [],
+            payments: doc.payments ? { ...DEFAULT_PAYMENTS, ...doc.payments } : DEFAULT_PAYMENTS,
+            reviews: doc.reviews ?? [],
+          });
+          bump((n) => n + 1);
+        }
+      })
+      .catch(() => undefined)
+      .finally(() => window.clearTimeout(timer));
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+      ctrl.abort();
+    };
+  }, []);
+
   // Read the full published catalog once, then refresh only after a visitor returns to a stale tab.
   useEffect(() => {
     let active = true;
@@ -112,7 +152,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
       if (!document.hidden && Date.now() - refreshedAt >= 300_000) void load();
     };
     void load();
-    const timer = window.setTimeout(() => setLive((current) => current ?? []), 6000);
+    const timer = window.setTimeout(() => setLive((current) => current ?? []), 15000);
     window.addEventListener("focus", refreshIfStale);
     document.addEventListener("visibilitychange", refreshIfStale);
     return () => {
@@ -137,6 +177,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
         payments: doc.payments ? { ...DEFAULT_PAYMENTS, ...doc.payments } : DEFAULT_PAYMENTS,
         reviews: doc.reviews ?? [],
       });
+      setRemoved(Array.isArray(doc.removedProducts) ? doc.removedProducts : []);
       bump((n) => n + 1);
     };
     const load = async () => {
@@ -169,14 +210,14 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   // Only done once the real catalogue has loaded, so a slow or offline start never empties someone's bag.
   useEffect(() => {
     if (!hydrated || !live || live.length === 0) return;
-    const ids = new Set(withImportedCatalogProducts(live).map((p) => p.id));
+    const ids = new Set(withImportedCatalogProducts(live, new Set(removed)).map((p) => p.id));
     queueMicrotask(() => {
       setLines((current) => {
         const next = current.filter((l) => ids.has(l.productId));
         return next.length === current.length ? current : next;
       });
     });
-  }, [live, hydrated]);
+  }, [live, hydrated, removed]);
 
   const addToCart = useCallback((productId: string, variant: string, qty = 1) => {
     setLines((current) => {
@@ -201,7 +242,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
   const clearCart = useCallback(() => setLines([]), []);
 
   const value = useMemo<StoreContext>(() => {
-    const products = live === null ? [] : live.length > 0 ? withImportedCatalogProducts(live) : DEMO_PRODUCTS;
+    const products = live === null ? [] : withImportedCatalogProducts(live, new Set(removed));
     // Once the real catalogue is known, only count items that still exist in it, so the header number always matches the bag.
     const known = live && live.length > 0 ? new Set(products.map((p) => p.id)) : null;
     const shown = known ? lines.filter((l) => known.has(l.productId)) : lines;
@@ -223,7 +264,7 @@ export default function StoreProvider({ children }: { children: ReactNode }) {
       openDrawer: () => setDrawerOpen(true),
       closeDrawer: () => setDrawerOpen(false),
     };
-  }, [live, published, lines, drawerOpen, clearCart, addToCart, setQty, removeLine]);
+  }, [live, removed, published, lines, drawerOpen, clearCart, addToCart, setQty, removeLine]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
