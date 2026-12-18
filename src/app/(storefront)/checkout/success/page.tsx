@@ -34,6 +34,7 @@ function Inner() {
       <div className="empty glass">
         <h3>{bank ? "Order received" : "Thank you for your order"}</h3>
         {number ? <p>Your Order ID is <b>{number}</b>{trackingId ? <> and your Tracking ID is <b>{trackingId}</b></> : null}. We also emailed them to you.</p> : null}
+        <p className="co-gift">🎁 <b>Please check your email.</b> {bank ? "Your free gifts (a guide for each product you bought) will be emailed to you as soon as your payment is confirmed." : "We are sending your receipt and your free gifts (a guide for each product you bought). If you do not see it in a few minutes, look in Spam or Promotions."}</p>
         {bank ? (
           <div className="co-bank" style={{ textAlign: "left", maxWidth: 420 }}>
             <b>Send your transfer to</b>

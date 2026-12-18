@@ -5,6 +5,8 @@
  *   EMAIL_FROM       e.g.  Pneuma <orders@yourdomain.com>   (the domain must be verified in Resend)
  * If RESEND_API_KEY is missing, nothing is sent and the order still works.
  */
+import { guidesForItems, type Guide } from "./guides";
+
 type OrderLike = Record<string, unknown>;
 type Item = { title?: string; variant?: string; qty?: number; price?: number };
 
@@ -21,7 +23,7 @@ function money(amount: number, currency: string) {
 
 export type EmailKind = "received" | "paid" | "shipped";
 
-export function renderOrderEmail(order: OrderLike, kind: EmailKind, storeName: string, origin: string, bank?: Record<string, unknown>) {
+export function renderOrderEmail(order: OrderLike, kind: EmailKind, storeName: string, origin: string, bank?: Record<string, unknown>, guides: Guide[] = []) {
   const number = String(order.number ?? "");
   const trackingId = String(order.trackingId ?? "");
   const currency = String(order.currency ?? "USD");
@@ -58,6 +60,13 @@ export function renderOrderEmail(order: OrderLike, kind: EmailKind, storeName: s
           .join("<br>")}<br>Reference: <b>${esc(number)}</b></div>`
       : "";
 
+  const giftsBlock =
+    kind === "paid" && guides.length > 0
+      ? `<div style="margin:18px 0;padding:14px 16px;border:1px solid #1f6f86;border-radius:10px;background:#0b2230;color:#cfe9f5;font-size:14px;line-height:1.6"><b style="color:#7be3f7">🎁 Your free gift${guides.length > 1 ? "s" : ""}</b><br>Your product guide${guides.length > 1 ? "s are" : " is"} attached to this email. You can also open ${guides.length > 1 ? "them" : "it"} here:<br>${guides.map((g) => `<a href="${origin}/guides/${encodeURIComponent(g.file)}" style="color:#7be3f7">${esc(g.label)}</a>`).join("<br>")}</div>`
+      : kind === "received"
+        ? `<div style="margin:18px 0;padding:12px 14px;border:1px solid #223158;border-radius:10px;color:#cfe0ff;font-size:14px">🎁 Your free product guide${items.length > 1 ? "s" : ""} will be emailed to you as soon as your payment is confirmed.</div>`
+        : "";
+
   const ship = [customer.name, customer.address, customer.city, customer.region, customer.postcode, customer.country].filter(Boolean).map(esc).join(", ");
 
   const html = `<!doctype html><html><body style="margin:0;background:#050a1f;font-family:Arial,Helvetica,sans-serif">
@@ -76,6 +85,7 @@ export function renderOrderEmail(order: OrderLike, kind: EmailKind, storeName: s
 <tr><td style="padding:8px 0;color:#8fa3c7;border-top:1px solid #1b2a52">Delivery</td><td style="padding:8px 0;text-align:right;color:#e8eefc;border-top:1px solid #1b2a52">${Number(order.delivery ?? 0) === 0 ? "Free" : money(Number(order.delivery), currency)}</td></tr>
 <tr><td style="padding:8px 0;color:#ffffff"><b>Total</b></td><td style="padding:8px 0;text-align:right;color:#ffffff"><b>${money(Number(order.amount ?? 0), currency)}</b></td></tr></table>
 ${bankBlock}
+${giftsBlock}
 ${ship ? `<p style="margin:14px 0 0;color:#8fa3c7;font-size:13px">Shipping to: <span style="color:#cfe0ff">${ship}</span></p>` : ""}
 <p style="margin:22px 0 8px;text-align:center"><a href="${trackUrl}" style="display:inline-block;padding:12px 22px;background:#22d3ee;color:#041326;text-decoration:none;font-weight:bold;border-radius:999px;font-size:14px">Track your order</a></p>
 <p style="margin:12px 0 0;color:#8fa3c7;font-size:12px;line-height:1.5;text-align:center">Use your Order ID and Tracking ID on our Track page any time, whether you checked out as a guest or with an account.</p>
@@ -93,8 +103,20 @@ ${ship ? `<p style="margin:14px 0 0;color:#8fa3c7;font-size:13px">Shipping to: <
  * Option B (no domain needed): Brevo, free 300 emails a day. BREVO_API_KEY + BREVO_SENDER_EMAIL (a sender you verified in Brevo)
  *   + optional BREVO_SENDER_NAME. Resend is used first when it is set up, otherwise Brevo.
  */
-export async function sendEmail(to: string, subject: string, html: string, text: string): Promise<boolean> {
+export type Attachment = { name: string; url: string };
+
+export async function sendEmail(to: string, subject: string, html: string, text: string, attachments: Attachment[] = []): Promise<boolean> {
   if (!to) return false;
+  // If a provider refuses the attachments (size limits), the same email is sent again without them.
+  // The download links in the email body always work.
+  if (attachments.length > 0) {
+    if (await sendEmailOnce(to, subject, html, text, attachments)) return true;
+    console.error("[email] retrying without attachments");
+  }
+  return sendEmailOnce(to, subject, html, text, []);
+}
+
+async function sendEmailOnce(to: string, subject: string, html: string, text: string, attachments: Attachment[]): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
   if (key && from) {
@@ -102,7 +124,7 @@ export async function sendEmail(to: string, subject: string, html: string, text:
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ from, to: [to], subject, html, text }),
+        body: JSON.stringify({ from, to: [to], subject, html, text, ...(attachments.length ? { attachments: attachments.map((a) => ({ filename: a.name, path: a.url })) } : {}) }),
       });
       if (!res.ok) console.error("[email] Resend refused:", res.status, await res.text().catch(() => ""));
       return res.ok;
@@ -124,6 +146,7 @@ export async function sendEmail(to: string, subject: string, html: string, text:
           subject,
           htmlContent: html,
           textContent: text,
+          ...(attachments.length ? { attachment: attachments.map((a) => ({ name: a.name, url: a.url })) } : {}),
         }),
       });
       if (!res.ok) console.error("[email] Brevo refused:", res.status, await res.text().catch(() => ""));
@@ -138,6 +161,11 @@ export async function sendEmail(to: string, subject: string, html: string, text:
 
 export async function sendOrderEmail(order: OrderLike, kind: EmailKind, storeName: string, bank?: Record<string, unknown>) {
   const origin = String(order.origin ?? process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/$/, "");
-  const { subject, html, text } = renderOrderEmail(order, kind, storeName, origin, bank);
-  return sendEmail(String(order.email ?? ""), subject, html, text);
+  const items = (Array.isArray(order.items) ? order.items : []) as Array<{ productId?: string; title?: string }>;
+  // Free product guides go out with the payment-confirmed email, one per product bought.
+  const guides = kind === "paid" && origin ? guidesForItems(items) : [];
+  const { subject, html, text } = renderOrderEmail(order, kind, storeName, origin, bank, guides);
+  // Attach up to 4 guides (about 3 MB, under the usual 4 MB email limit); every guide is also linked in the email.
+  const attachments = guides.slice(0, 4).map((g) => ({ name: g.file.replace(/^\d+_/, ""), url: `${origin}/guides/${encodeURIComponent(g.file)}` }));
+  return sendEmail(String(order.email ?? ""), subject, html, text, attachments);
 }

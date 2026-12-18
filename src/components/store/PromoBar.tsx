@@ -5,6 +5,12 @@ import { useEffect, useMemo, useState } from "react";
 import { useStore } from "./StoreProvider";
 import { formatCountdown, remainingMs, type Promo } from "../../lib/catalog/live";
 
+/**
+ * Always-on banner with no countdown. The owner can switch it off or reword it in Control Center by adding a message
+ * with the id "free-gifts" (inactive = hidden).
+ */
+const FREE_GIFTS: Promo = { id: "free-gifts", message: "🎁 Free gifts with every product you buy", active: true, loop: false, loopHours: 0 };
+
 /** Slim top banner: rotates through active promos and shows a live countdown (which can loop). */
 export default function PromoBar({ audience = "all" }: { audience?: "all" | "affiliates" }) {
   const { promos } = useStore();
@@ -19,7 +25,7 @@ export default function PromoBar({ audience = "all" }: { audience?: "all" | "aff
 
   const visible = useMemo(
     () =>
-      promos.filter((p) => {
+      (audience === "all" && !promos.some((p) => p.id === FREE_GIFTS.id) ? [...promos, FREE_GIFTS] : promos).filter((p) => {
         if (!p.active || !p.message.trim()) return false;
         if ((p.audience ?? "all") !== audience) return false;
         const left = remainingMs(p, now);

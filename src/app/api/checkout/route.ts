@@ -6,7 +6,7 @@ import { secret, toMinor } from "@/lib/server/payments";
 import { deliveryCost, normalizeFreeDelivery } from "@/lib/catalog/delivery";
 import { sendOrderEmail } from "@/lib/server/email";
 import { DEFAULT_PAYMENTS, DEFAULT_SETTINGS, type PaymentsConfig, type StoreSettings } from "@/lib/catalog/live";
-import { DEMO_PRODUCTS, IMPORTED_SOLAR_PRODUCTS } from "@/lib/catalog/demo";
+import { IMPORTED_FEATURED_PRODUCTS, IMPORTED_SOLAR_PRODUCTS } from "@/lib/catalog/demo";
 import { addressError, emailError, firstError, nameError, normalizePhone, phoneError, placeError, postcodeError } from "@/lib/validate";
 import { convert } from "@/lib/server/rates";
 import { createPendingReferral, getAffiliateConfig, lookupCode, normCode } from "@/lib/server/affiliate";
@@ -92,8 +92,11 @@ export async function POST(req: Request) {
       };
     }
     if (!doc) {
-      const demo = DEMO_PRODUCTS.find((p) => p.id === productId);
-      if (demo) doc = { title: demo.title, price: demo.price, imageUrl: demo.imageUrl, stock: demo.stock };
+      // Bundled starter products that were not removed by the owner can be bought even before the first Publish.
+      const live = (await getDocument("site_content/live").catch(() => null)) ?? {};
+      const removed = Array.isArray(live.removedProducts) ? (live.removedProducts as unknown[]) : [];
+      const bundled = removed.includes(productId) ? undefined : IMPORTED_FEATURED_PRODUCTS.find((p) => p.id === productId);
+      if (bundled) doc = { title: bundled.title, price: bundled.price, imageUrl: bundled.imageUrl, stock: bundled.stock };
     }
     if (!doc || typeof doc.price !== "number") return fail("A product in your bag is no longer available.");
     if (typeof doc.stock === "number" && doc.stock < qty) return fail(`Sorry, only ${doc.stock} of "${String(doc.title)}" left.`);
@@ -116,9 +119,7 @@ export async function POST(req: Request) {
     const cfg = await getAffiliateConfig();
     const found = cfg.enabled ? await lookupCode(refCode) : null;
     if (!found) return fail("That referral code is not valid. Check it, or clear the box to continue without one.");
-    const aff = await getDocument(`affiliates/${found.uid}`).catch(() => null);
-    const own = user?.uid === found.uid || (aff && typeof aff.email === "string" && aff.email.toLowerCase() === customer.email.toLowerCase());
-    if (own) return fail("You cannot use your own referral code.");
+    // Affiliates may use their own code when they buy: they get the buyer discount and the sale counts for them too.
     ref = { ...found, code: refCode };
     discountPct = cfg.buyerDiscount;
     discount = Math.round(subtotal * discountPct) / 100;
