@@ -47,6 +47,16 @@ export default function HeroVortex() {
   const itemRefs = useRef<Map<number, HTMLDivElement>>(new Map());
   const hovering = useRef(false);
   const [seqs, setSeqs] = useState<number[]>([]);
+  // The background video starts after the first paint, and not at all on Data Saver or very slow (2G) connections:
+  // those visitors see the still picture, so the page opens fast.
+  const [videoOk, setVideoOk] = useState(false);
+  useEffect(() => {
+    const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    const slow = Boolean(c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType ?? "")));
+    if (slow) return;
+    const t = window.setTimeout(() => setVideoOk(true), 150);
+    return () => window.clearTimeout(t);
+  }, []);
 
   const featured = useMemo(() => products.filter((product) => !product.hidden), [products]);
   const still = !caps.ready || caps.reduced || !caps.webgl;
@@ -199,8 +209,8 @@ export default function HeroVortex() {
         poster="/media/vortex-poster.jpg"
         aria-hidden="true"
       >
-        <source src="/media/vortex.webm" type="video/webm" />
-        <source src="/media/vortex.mp4" type="video/mp4" />
+        {videoOk ? <source src="/media/vortex.webm" type="video/webm" /> : null}
+        {videoOk ? <source src="/media/vortex.mp4" type="video/mp4" /> : null}
       </video>
       <div className="hero-v-shade" aria-hidden="true" />
 
@@ -235,7 +245,7 @@ export default function HeroVortex() {
                 <div className="alpha-video hero-v-still" style={{ aspectRatio: `${prod.videoAspect ?? 1} / 1.4` }}>
                   {prod.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="av-poster hero-v-sway" src={prod.imageUrl} alt="" style={{ height: `${100 / K}%` }} />
+                    <img className="av-poster hero-v-sway" src={prod.imageUrl} alt="" decoding="async" style={{ height: `${100 / K}%` }} />
                   ) : null}
                 </div>
               )}
