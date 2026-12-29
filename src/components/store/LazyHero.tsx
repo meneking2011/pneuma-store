@@ -66,10 +66,10 @@ export default function LazyHero() {
       };
     }
 
-    const t = window.setTimeout(start, 280);
+    const t = setTimeout(start, 280);
     return () => {
       cancelled = true;
-      window.clearTimeout(t);
+      clearTimeout(t);
     };
   }, []);
 

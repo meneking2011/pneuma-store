@@ -31,10 +31,10 @@ export default function LazyBackdrop() {
       };
     }
 
-    const t = window.setTimeout(start, 400);
+    const t = setTimeout(start, 400);
     return () => {
       cancelled = true;
-      window.clearTimeout(t);
+      clearTimeout(t);
     };
   }, []);
 

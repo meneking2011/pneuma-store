@@ -1,5 +1,6 @@
 "use client";
 
+import { fastImage } from "@/lib/imageUrl";
 import Link from "next/link";
 import Price from "./Price";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -263,7 +264,7 @@ export default function HeroVortex() {
                 <div className="alpha-video hero-v-still" style={{ aspectRatio: `${prod.videoAspect ?? 1} / 1.4` }}>
                   {prod.imageUrl ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img className="av-poster hero-v-sway" src={prod.imageUrl} alt="" decoding="async" style={{ height: `${100 / K}%` }} />
+                    <img className="av-poster hero-v-sway" src={fastImage(prod.imageUrl, 720)} alt="" decoding="async" fetchPriority={seq === seqs[0] ? "high" : "auto"} style={{ height: `${100 / K}%` }} />
                   ) : null}
                 </div>
               )}

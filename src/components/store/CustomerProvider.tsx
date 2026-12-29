@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import { useRouter } from "next/navigation";
 import {
   GoogleAuthProvider,
+  browserPopupRedirectResolver,
   createUserWithEmailAndPassword,
   onAuthStateChanged,
   sendPasswordResetEmail,
@@ -207,7 +208,7 @@ export default function CustomerProvider({ children }: { children: ReactNode }) 
   const google = useCallback(async () => {
     if (!auth) return "Sign-in is unavailable right now. Please try again later, or contact us for assistance.";
     try {
-      await signInWithPopup(auth, new GoogleAuthProvider());
+      await signInWithPopup(auth, new GoogleAuthProvider(), browserPopupRedirectResolver);
       finish();
       return null;
     } catch (e) {
