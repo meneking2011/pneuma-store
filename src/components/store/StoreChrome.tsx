@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, type ReactNode } from "react";
-import SiteBackdrop from "../backdrop/SiteBackdrop";
+import LazyBackdrop from "../backdrop/LazyBackdrop";
 import SiteHeader from "./SiteHeader";
 import CartDrawer from "./CartDrawer";
 import PromoBar from "./PromoBar";
@@ -13,14 +13,16 @@ import RefCapture from "./RefCapture";
 export default function StoreChrome({ children, footer }: { children: ReactNode; footer: ReactNode }) {
   return (
     <>
-      <SiteBackdrop />
+      <LazyBackdrop />
       <PromoBar />
       <SiteHeader />
       {children}
       {footer}
       <CartDrawer />
       <AuthModal />
-      <Suspense fallback={null}><AnalyticsTracker /></Suspense>
+      <Suspense fallback={null}>
+        <AnalyticsTracker />
+      </Suspense>
       <RefCapture />
     </>
   );

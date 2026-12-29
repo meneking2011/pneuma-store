@@ -14,11 +14,17 @@ import AlphaVideo from "./AlphaVideo";
  * the rotation speed never changes. Swiping or dragging moves through the products (forward or back). Name, price and a glass add button ride under each product.
  *
  * Order: products follow each other in a continuous stream. Every visible product appears exactly once per cycle, then the cycle repeats.
+ *
+ * Perf notes (2026-12-29):
+ * - MAX_AT_ONCE is lower on mobile to reduce simultaneous WebGL + video decode.
+ * - Vortex video sources attach only after a short delay and never on Data Saver / 2G.
+ * - Parent LazyHero defers this whole component until after first paint.
  */
 
 const K = 1.4; // must match AlphaVideo's REFLECT
 const JOURNEY_SECONDS = 8; // one product's full journey across the screen
-const MAX_AT_ONCE = 3; // products on screen together: a new one enters every JOURNEY_SECONDS / 3 = 2 s, so there is never an empty wait
+const MAX_AT_ONCE_DESKTOP = 3;
+const MAX_AT_ONCE_MOBILE = 2; // fewer concurrent AlphaVideos on phones
 const HOVER_SLOW = 0.2; // while the pointer is on a product it drifts slowly so the button is easy to press
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 const smooth = (a: number, b: number, v: number) => {
@@ -54,7 +60,8 @@ export default function HeroVortex() {
     const c = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
     const slow = Boolean(c && (c.saveData || /^(slow-)?2g$/.test(c.effectiveType ?? "")));
     if (slow) return;
-    const t = window.setTimeout(() => setVideoOk(true), 150);
+    // Slightly longer delay so LCP (poster + copy) can settle first.
+    const t = window.setTimeout(() => setVideoOk(true), 450);
     return () => window.clearTimeout(t);
   }, []);
 
@@ -69,13 +76,15 @@ export default function HeroVortex() {
     const stage = stageRef.current;
     if (!stage || featured.length === 0) return;
     const n = featured.length;
-    const still = caps.reduced || !caps.ready;
+    const stillLocal = caps.reduced || !caps.ready;
+    const mobile = typeof window !== "undefined" && window.innerWidth < 760;
+    const maxOnce = mobile ? MAX_AT_ONCE_MOBILE : MAX_AT_ONCE_DESKTOP;
     // COUNT products travel together, spaced evenly along the journey.
-    const COUNT = still ? 1 : Math.min(MAX_AT_ONCE, n);
+    const COUNT = stillLocal ? 1 : Math.min(maxOnce, n);
     const S = JOURNEY_SECONDS / COUNT; // seconds between two products entering
     const idx = (seq: number) => ((seq % n) + n) % n;
     // Start with the front product already two-thirds of the way, so the screen is never empty on load.
-    let t = still ? 0.65 * JOURNEY_SECONDS : (COUNT - 1) * S + 0.01;
+    let t = stillLocal ? 0.65 * JOURNEY_SECONDS : (COUNT - 1) * S + 0.01;
     let last = performance.now();
     let raf = 0;
     let lastX = 0;
@@ -89,7 +98,7 @@ export default function HeroVortex() {
     const place = () => {
       const w = stage.clientWidth;
       const h = stage.clientHeight;
-      const mobile = w < 760;
+      const isMobile = w < 760;
       const cur = Math.floor(t / S);
       for (let k = 0; k < COUNT; k++) {
         const seq = cur - k;
@@ -98,9 +107,9 @@ export default function HeroVortex() {
         if (!el || !prod) continue;
         const p = clamp((t - seq * S) / JOURNEY_SECONDS, 0, 1);
         const aspect = prod.videoAspect ?? 1;
-        const baseH = mobile ? Math.min(h * 0.34, w * 0.8) : Math.min(h * 0.52, w * 0.34);
-        const pw = Math.min(baseH * aspect, w * (mobile ? 0.7 : 0.34));
-        const j = journey(p, mobile);
+        const baseH = isMobile ? Math.min(h * 0.34, w * 0.8) : Math.min(h * 0.52, w * 0.34);
+        const pw = Math.min(baseH * aspect, w * (isMobile ? 0.7 : 0.34));
+        const j = journey(p, isMobile);
         el.style.width = `${pw}px`;
         el.style.transform = `translate3d(${j.x * w - pw / 2}px, ${j.y * h - pw / aspect / 2}px, 0) scale(${j.scale})`;
         el.style.opacity = String(j.opacity);
@@ -131,11 +140,12 @@ export default function HeroVortex() {
         t += dt * (slow + coast);
       }
       update();
-      raf = requestAnimationFrame(tick);
+      // Pause RAF when tab is hidden to save CPU/battery.
+      if (!document.hidden) raf = requestAnimationFrame(tick);
     };
 
     update();
-    if (!still) raf = requestAnimationFrame(tick);
+    if (!stillLocal) raf = requestAnimationFrame(tick);
 
     // Swipe or drag the vortex: left/forward brings the next products in, right/back goes back to the earlier ones.
     // The products follow your finger, and keep gliding a little after you let go.
@@ -177,6 +187,12 @@ export default function HeroVortex() {
       }
     };
     const onResize = () => place();
+    const onVis = () => {
+      if (!document.hidden && !stillLocal && !raf) {
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
+      }
+    };
     stage.addEventListener("pointerdown", down);
     stage.addEventListener("wheel", wheel, { passive: true });
     stage.addEventListener("click", swallowClick, true);
@@ -184,6 +200,7 @@ export default function HeroVortex() {
     window.addEventListener("pointerup", up);
     window.addEventListener("pointercancel", up);
     window.addEventListener("resize", onResize);
+    document.addEventListener("visibilitychange", onVis);
     return () => {
       cancelAnimationFrame(raf);
       stage.removeEventListener("pointerdown", down);
@@ -193,6 +210,7 @@ export default function HeroVortex() {
       window.removeEventListener("pointerup", up);
       window.removeEventListener("pointercancel", up);
       window.removeEventListener("resize", onResize);
+      document.removeEventListener("visibilitychange", onVis);
     };
   }, [featured, caps.ready, caps.reduced]);
 
@@ -205,7 +223,7 @@ export default function HeroVortex() {
         muted
         loop
         playsInline
-        preload="metadata"
+        preload="none"
         poster="/media/vortex-poster.jpg"
         aria-hidden="true"
       >
