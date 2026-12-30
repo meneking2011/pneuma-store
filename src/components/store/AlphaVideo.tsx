@@ -1,5 +1,6 @@
 "use client";
 
+import { fastImage } from "@/lib/imageUrl";
 import { useEffect, useRef, useState } from "react";
 
 /**
@@ -203,7 +204,7 @@ export default function AlphaVideo({ src, url, mode = "matte", poster, aspect = 
     <div className={`alpha-video${className ? ` ${className}` : ""}`} style={{ aspectRatio: `${aspect} / ${k}` }}>
       {poster && (!ready || useStill) ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img className="av-poster" src={poster} alt="" style={{ height: `${100 / k}%` }} />
+        <img className="av-poster" src={fastImage(poster, 720)} alt="" style={{ height: `${100 / k}%` }} />
       ) : null}
       {useStill ? null : <canvas ref={canvasRef} className="av-canvas" aria-hidden="true" />}
     </div>
