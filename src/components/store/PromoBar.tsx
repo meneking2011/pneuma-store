@@ -2,18 +2,26 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import { useStore } from "./StoreProvider";
 import { formatCountdown, remainingMs, type Promo } from "../../lib/catalog/live";
 
-/**
- * Always-on banner with no countdown. The owner can switch it off or reword it in Control Center by adding a message
- * with the id "free-gifts" (inactive = hidden).
- */
-const FREE_GIFTS: Promo = { id: "free-gifts", message: "🎁 Free gifts with every product you buy", active: true, loop: false, loopHours: 0 };
+/** Always-on offer; the owner can override or hide it in the Control Center using the "free-gifts" message id. */
+const TEN_DAY_OFFER: Promo = { id: "free-gifts", message: "Buy a product and get your money back after 10 days", link: "/shop", active: true, loop: false, loopHours: 0 };
+const fetchPromoSpots = async (url: string): Promise<{ remaining: number }> => {
+  const response = await fetch(url, { cache: "no-store" });
+  if (!response.ok) throw new Error("Could not load available offer spots");
+  return response.json() as Promise<{ remaining: number }>;
+};
 
 /** Slim top banner: rotates through active promos and shows a live countdown (which can loop). */
 export default function PromoBar({ audience = "all" }: { audience?: "all" | "affiliates" }) {
   const { promos } = useStore();
+  const { data: spots } = useSWR(audience === "all" ? "/api/promo-spots" : null, fetchPromoSpots, {
+    fallbackData: { remaining: 10 },
+    refreshInterval: 15_000,
+    revalidateOnFocus: true,
+  });
   const [now, setNow] = useState(0);
   const [index, setIndex] = useState(0);
 
@@ -25,7 +33,7 @@ export default function PromoBar({ audience = "all" }: { audience?: "all" | "aff
 
   const visible = useMemo(
     () =>
-      (audience === "all" && !promos.some((p) => p.id === FREE_GIFTS.id) ? [...promos, FREE_GIFTS] : promos).filter((p) => {
+      (audience === "all" && !promos.some((p) => p.id === TEN_DAY_OFFER.id) ? [...promos, TEN_DAY_OFFER] : promos).filter((p) => {
         if (!p.active || !p.message.trim()) return false;
         if ((p.audience ?? "all") !== audience) return false;
         const left = remainingMs(p, now);
@@ -54,6 +62,9 @@ export default function PromoBar({ audience = "all" }: { audience?: "all" | "aff
     <>
       <span>{promo.message}</span>
       {left !== null ? <b className="promo-count" aria-label="Time left">{formatCountdown(left)}</b> : null}
+      {audience === "all" && promo.id === TEN_DAY_OFFER.id ? (
+        <b className="promo-count" aria-live="polite">{spots?.remaining ?? 10} {(spots?.remaining ?? 10) === 1 ? "spot" : "spots"} left</b>
+      ) : null}
     </>
   );
 

@@ -1,4 +1,4 @@
-import { getDocument, updateDocument } from "./firestore";
+import { consumeTenDayPromoSpot, getDocument, updateDocument } from "./firestore";
 import { sendOrderEmail } from "./email";
 import { settleReferral } from "./affiliate";
 
@@ -38,6 +38,9 @@ export async function storeNameAndBank(): Promise<{ storeName: string; bank?: Re
 export async function markOrderPaid(orderId: string, note: string): Promise<boolean> {
   const order = await getDocument(`orders/${orderId}`);
   if (!order) return false;
+  if (order.status !== "paid" && order.status !== "fulfilled") {
+    await consumeTenDayPromoSpot(orderId);
+  }
   const history = Array.isArray(order.history) ? (order.history as unknown[]) : [];
   if (order.status !== "paid" && order.status !== "fulfilled") {
     await updateDocument(`orders/${orderId}`, { status: "paid", history: [...history, { at: Date.now(), label: note }] });
