@@ -235,11 +235,11 @@ body::before {
 
 /* ---------- Promo bar ---------- */
 .promo-bar { position: fixed; top: 0; left: 0; right: 0; z-index: 50; height: 34px; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, #1d4ed8, #7c3aed); font-size: 12px; }
-.promo-inner { display: flex; align-items: center; gap: 12px; padding: 0 12px; color: #fff; text-align: center; }
+.promo-inner { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 0 12px; color: #fff; text-align: center; }
 .promo-count { padding: 2px 8px; border-radius: 6px; background: rgba(0, 0, 0, 0.3); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; }
 body.has-promo .site-nav { top: 46px; }
 body.has-promo .hero-v-copy { margin-top: 20px; }
-@media (max-width: 760px) { body.has-promo .site-nav { top: 42px; } .promo-inner { font-size: 11px; gap: 8px; } }
+@media (max-width: 760px) { body.has-promo .site-nav { top: 42px; } .promo-bar { height: auto; min-height: 34px; padding: 5px 0; } .promo-inner { flex-wrap: wrap; gap: 3px 8px; font-size: 11px; } }
 
 .co-bank { padding: 14px; border: 1px dashed rgba(34, 211, 238, 0.5); border-radius: 12px; display: grid; gap: 8px; font-size: 13px; }
 .co-bank dl { margin: 0; display: grid; gap: 4px; }

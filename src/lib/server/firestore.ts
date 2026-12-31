@@ -94,6 +94,63 @@ export async function queryDocuments(collection: string, filters: Filter[] = [],
   return rows.flatMap((r) => (r.document ? [{ _id: r.document.name.split("/").pop() as string, ...decodeFields(r.document.fields ?? {}) }] : []));
 }
 
+/**
+ * Decreases the public ten-day offer count once per paid order. The order marker and
+ * remaining count are committed together, so retried payment webhooks cannot double-count.
+ */
+export async function consumeTenDayPromoSpot(orderId: string): Promise<void> {
+  const sa = serviceAccount();
+  if (!sa) throw new Error("FIREBASE_SERVICE_ACCOUNT is not set");
+  const root = `projects/${sa.project_id}/databases/(default)/documents`;
+  const orderName = `${root}/orders/${orderId}`;
+  const promoName = `${root}/promo_inventory/ten-day`;
+  const headers = await authHeaders();
+
+  for (let attempt = 0; attempt < 4; attempt += 1) {
+    const begun = await fetch(`${base()}:beginTransaction`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ options: { readWrite: {} } }),
+    });
+    if (!begun.ok) throw new Error(`Firestore transaction start failed (${begun.status})`);
+    const { transaction } = (await begun.json()) as { transaction: string };
+    const readInTransaction = async (name: string) => {
+      const url = new URL(`https://firestore.googleapis.com/v1/${name}`);
+      url.searchParams.set("transaction", transaction);
+      const response = await fetch(url, { headers, cache: "no-store" });
+      if (response.status === 404) return null;
+      if (!response.ok) throw new Error(`Firestore transaction read failed (${response.status})`);
+      return (await response.json()) as { fields?: Record<string, FsValue> };
+    };
+
+    const orderDoc = await readInTransaction(orderName);
+    const promoDoc = await readInTransaction(promoName);
+    if (!orderDoc) return;
+    const order = decodeFields(orderDoc.fields ?? {});
+    if (order.promoSpotCounted === true) return;
+    const promo = decodeFields(promoDoc?.fields ?? {});
+    const remaining = typeof promo.remaining === "number" ? Math.max(0, Math.floor(promo.remaining)) : 10;
+    const writes = [
+      {
+        update: { name: orderName, fields: encodeFields({ promoSpotCounted: true }) },
+        updateMask: { fieldPaths: ["promoSpotCounted"] },
+      },
+      {
+        update: { name: promoName, fields: encodeFields({ remaining: Math.max(0, remaining - 1) }) },
+        updateMask: { fieldPaths: ["remaining"] },
+      },
+    ];
+    const committed = await fetch(`${base()}:commit`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ transaction, writes }),
+    });
+    if (committed.ok) return;
+    if (committed.status !== 409 && committed.status !== 400) throw new Error(`Firestore transaction commit failed (${committed.status})`);
+  }
+  throw new Error("Firestore promo count transaction conflicted repeatedly");
+}
+
 /** Atomically adds to number fields (safe when two things happen at once). */
 export async function incrementFields(path: string, amounts: Record<string, number>): Promise<void> {
   const sa = serviceAccount();
