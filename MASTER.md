@@ -264,3 +264,8 @@ Route: `/control-center` (named "Control Center"; hidden from search engines; no
 - Currency can follow the visitor’s country by IP, while retaining manual choice.
 
 - 2026-12-05 (v0): Applied update 7 files from the supplied archive while preserving files not included in the ZIP. `pnpm run typecheck`, `pnpm run build`, `git diff --check`, and browser verification of add-to-bag plus invalid-phone rejection passed. `pnpm run lint` reports 24 errors and 2 warnings across the project, largely existing React hook/purity patterns; production Firebase/payment flows were not exercised. Production deployment is managed by the Vercel project from `main`.
+
+## Analytics (January 2027)
+- People, AI tools and bots are counted separately (`src/lib/analytics/device.ts`). Crawlers are recorded by `src/proxy.ts`.
+- "Reset analytics" deletes all records. It needs the updated `firestore.rules` published in the Firebase console.
+- The owner can stop counting their own device with the tick box on the Analytics page.

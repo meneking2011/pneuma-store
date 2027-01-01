@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { arrayUnion, collection, limit, onSnapshot, orderBy, query, updateDoc, doc } from "firebase/firestore";
+import { arrayUnion, collection, limit, onSnapshot, orderBy, query, updateDoc, doc, getDocs, writeBatch } from "firebase/firestore";
 import { auth, db } from "../firebase/controlClient";
 import { TRACKING_STAGES, type AdminOrder, type OrderStatus, type TrackingStage } from "./types";
 
@@ -43,20 +43,23 @@ export async function setOrderStatus(id: string, status: OrderStatus) {
 
 /* ---------------- Analytics ---------------- */
 
-export type TrackEvent = { t: number; type: "visit" | "click"; path: string; label: string; ip: string; deviceId: string; country: string };
+const ANALYTICS_LIMIT = 3000;
+
+export type TrackEvent = { t: number; type: "visit" | "click"; path: string; label: string; ip: string; deviceId: string; country: string; ua: string };
 
 export function useAnalytics() {
+  const [capped, setCapped] = useState(false);
   const [events, setEvents] = useState<TrackEvent[] | null>(() => (db ? null : []));
 
   useEffect(() => {
     if (!db) return;
-    const q = query(collection(db, "analytics_batches"), orderBy("at", "desc"), limit(400));
+    const q = query(collection(db, "analytics_batches"), orderBy("at", "desc"), limit(ANALYTICS_LIMIT));
     return onSnapshot(
       q,
       (snap) => {
         const out: TrackEvent[] = [];
         snap.docs.forEach((d) => {
-          const data = d.data() as { ip?: string; deviceId?: string; country?: string; events?: Partial<TrackEvent>[] };
+          const data = d.data() as { ip?: string; deviceId?: string; country?: string; ua?: string; events?: Partial<TrackEvent>[] };
           (data.events ?? []).forEach((e) =>
             out.push({
               t: Number(e.t) || 0,
@@ -66,16 +69,30 @@ export function useAnalytics() {
               ip: data.ip ?? "unknown",
               deviceId: data.deviceId ?? "",
               country: data.country ?? "",
+              ua: data.ua ?? "",
             }),
           );
         });
         setEvents(out);
+        setCapped(snap.size >= ANALYTICS_LIMIT);
       },
       () => setEvents([]),
     );
   }, []);
 
-  return { events: events ?? [], loading: events === null };
+  return { events: events ?? [], loading: events === null, capped };
+}
+
+/** Permanently deletes every stored visit and click (admin only; needs the delete rule in firestore.rules). */
+export async function resetAnalytics() {
+  if (!db) return;
+  for (;;) {
+    const snap = await getDocs(query(collection(db, "analytics_batches"), limit(400)));
+    if (snap.empty) return;
+    const batch = writeBatch(db);
+    snap.docs.forEach((d) => batch.delete(d.ref));
+    await batch.commit();
+  }
 }
 
 /** Saves tracking details; customers see them on their Orders page. */
