@@ -44,7 +44,8 @@ service cloud.firestore {
         && request.resource.data.deviceId is string && request.resource.data.deviceId.size() <= 64
         && request.resource.data.events is list && request.resource.data.events.size() <= 50;
       allow read: if isAdmin();
-      allow update, delete: if false;
+      allow delete: if isAdmin(); // "Reset analytics" button
+      allow update: if false;
     }
 
     // Shoppers: their own profile and bookmarks. Nobody else can read them.
